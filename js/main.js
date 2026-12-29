@@ -350,7 +350,7 @@
       cropSelector.render(ctx, GAME_WIDTH, GAME_HEIGHT, registerButton);
       gameHud.render(ctx, GAME_WIDTH, uiState.fps, registerButton);
       beginnerTutorial.render(ctx, registerButton);
-      gameRules.renderBanner(ctx, GAME_WIDTH);
+      gameRules.renderBanner(ctx, GAME_WIDTH, beginnerTutorial.isActive() ? 136 : 84);
     } else {
       renderStateOverlay();
     }

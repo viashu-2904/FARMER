@@ -35,6 +35,7 @@
       this.maxLevels = options.maxLevels || 3;
       this.currentLevel = 1;
       this.score = 0;
+      this.levelStartScore = 0;
       this.levelTimeRemaining = 60;
       this.levelDuration = options.levelDuration || 60;
       this.listeners = new Set();
@@ -92,6 +93,7 @@
       const clamped = Math.min(Math.max(1, Number(level) || 1), this.maxLevels);
       this.currentLevel = clamped;
       this.score = 0;
+      this.levelStartScore = 0;
       this.levelTimeRemaining = this.levelDuration;
       return this.transitionTo(GAME_STATES.PLAYING);
     }
@@ -121,6 +123,7 @@
         return this.transitionTo(GAME_STATES.CAMPAIGN_COMPLETE);
       }
       this.currentLevel += 1;
+      this.levelStartScore = this.score;
       this.levelTimeRemaining = this.levelDuration;
       return this.transitionTo(GAME_STATES.PLAYING);
     }
@@ -131,6 +134,7 @@
 
     retryLevel() {
       if (this.currentState !== GAME_STATES.GAME_OVER) return false;
+      this.score = this.levelStartScore;
       this.levelTimeRemaining = this.levelDuration;
       return this.transitionTo(GAME_STATES.PLAYING);
     }
@@ -142,6 +146,7 @@
       ) {
         return false;
       }
+      this.score = this.levelStartScore;
       this.levelTimeRemaining = this.levelDuration;
       if (this.currentState === GAME_STATES.PAUSED) {
         return this.transitionTo(GAME_STATES.PLAYING);
@@ -155,6 +160,7 @@
     returnToTitle() {
       this.currentLevel = 1;
       this.score = 0;
+      this.levelStartScore = 0;
       this.levelTimeRemaining = this.levelDuration;
       return this.transitionTo(GAME_STATES.TITLE);
     }

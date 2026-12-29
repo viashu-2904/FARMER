@@ -142,7 +142,7 @@
       }
     }
 
-    renderBanner(ctx, canvasWidth) {
+    renderBanner(ctx, canvasWidth, topY = 84) {
       if (!this.banner) return;
       const alpha = Math.min(1, (this.banner.duration - this.banner.age) * 2.5);
       ctx.save();
@@ -152,7 +152,7 @@
       const bw = textW + 28;
       const bh = 28;
       const bx = (canvasWidth - bw) / 2;
-      const by = 84;
+      const by = topY;
 
       const isError = this.banner.type === "error";
       ctx.fillStyle = isError
