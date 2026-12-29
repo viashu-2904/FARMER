@@ -22,8 +22,8 @@
     },
     {
       level: 2,
-      name: "Season 2: Summer Harvest",
-      description: "Manage water carefully as the sun warms the valley."
+      name: "Level 2: Changing Fields",
+      description: "Shifting field layouts, dynamic plot availability, and tighter countdown."
     },
     {
       level: 3,

@@ -89,12 +89,16 @@
       return this.startAtLevel(1);
     }
 
+    getDurationForLevel(level) {
+      return Math.max(45, this.levelDuration - (level - 1) * 10);
+    }
+
     startAtLevel(level) {
       const clamped = Math.min(Math.max(1, Number(level) || 1), this.maxLevels);
       this.currentLevel = clamped;
       this.score = 0;
       this.levelStartScore = 0;
-      this.levelTimeRemaining = this.levelDuration;
+      this.levelTimeRemaining = this.getDurationForLevel(clamped);
       return this.transitionTo(GAME_STATES.PLAYING);
     }
 
@@ -124,7 +128,7 @@
       }
       this.currentLevel += 1;
       this.levelStartScore = this.score;
-      this.levelTimeRemaining = this.levelDuration;
+      this.levelTimeRemaining = this.getDurationForLevel(this.currentLevel);
       return this.transitionTo(GAME_STATES.PLAYING);
     }
 
@@ -135,7 +139,7 @@
     retryLevel() {
       if (this.currentState !== GAME_STATES.GAME_OVER) return false;
       this.score = this.levelStartScore;
-      this.levelTimeRemaining = this.levelDuration;
+      this.levelTimeRemaining = this.getDurationForLevel(this.currentLevel);
       return this.transitionTo(GAME_STATES.PLAYING);
     }
 
@@ -147,7 +151,7 @@
         return false;
       }
       this.score = this.levelStartScore;
-      this.levelTimeRemaining = this.levelDuration;
+      this.levelTimeRemaining = this.getDurationForLevel(this.currentLevel);
       if (this.currentState === GAME_STATES.PAUSED) {
         return this.transitionTo(GAME_STATES.PLAYING);
       }

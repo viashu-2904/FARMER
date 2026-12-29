@@ -47,12 +47,16 @@
       const { originX, originY, cols, rows, tileW, tileH, gap } = this.plotConfig;
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
+          const baseX = originX + c * (tileW + gap);
+          const baseY = originY + r * (tileH + gap);
           plots.push({
             id: `plot-${r}-${c}`,
             row: r,
             col: c,
-            x: originX + c * (tileW + gap),
-            y: originY + r * (tileH + gap),
+            baseX,
+            baseY,
+            x: baseX,
+            y: baseY,
             width: tileW,
             height: tileH,
             soilState: (r + c) % 4 === 0 ? "moist" : "tilled"
@@ -60,6 +64,13 @@
         }
       }
       return plots;
+    }
+
+    resetPlotGeometry() {
+      for (const plot of this.plots) {
+        plot.x = plot.baseX;
+        plot.y = plot.baseY;
+      }
     }
 
     #createGrassTufts() {

@@ -43,6 +43,11 @@
     environment,
     harvestSystem
   });
+  const changingFields = new window.ChangingFieldsManager({
+    stateManager,
+    environment,
+    gameRules
+  });
   const plantingSystem = new window.PlantingSystem(
     environment,
     cropSelector,
@@ -69,6 +74,7 @@
       irrigationSystem.reset();
       harvestSystem.reset();
       beginnerTutorial.reset();
+      changingFields.reset();
       plantingSystem.setupLevel(1);
     } else if (nextState === GAME_STATES.PLAYING) {
       playerControls.clearHover();
@@ -78,6 +84,7 @@
         irrigationSystem.reset();
         harvestSystem.reset();
         beginnerTutorial.reset();
+        changingFields.reset();
         plantingSystem.setupLevel(stateManager.currentLevel);
       }
     } else {
@@ -331,6 +338,7 @@
       plantingSystem.update(dt);
       gameRules.update(dt);
       beginnerTutorial.update();
+      changingFields.update(dt);
     }
     stateManager.update(dt);
   }
@@ -350,7 +358,12 @@
       cropSelector.render(ctx, GAME_WIDTH, GAME_HEIGHT, registerButton);
       gameHud.render(ctx, GAME_WIDTH, uiState.fps, registerButton);
       beginnerTutorial.render(ctx, registerButton);
-      gameRules.renderBanner(ctx, GAME_WIDTH, beginnerTutorial.isActive() ? 136 : 84);
+      changingFields.render(ctx);
+      gameRules.renderBanner(
+        ctx,
+        GAME_WIDTH,
+        beginnerTutorial.isActive() || changingFields.isActive() ? 136 : 84
+      );
     } else {
       renderStateOverlay();
     }
@@ -504,6 +517,7 @@
       gameRules,
       gameHud,
       beginnerTutorial,
+      changingFields,
       plantingSystem
     };
 
