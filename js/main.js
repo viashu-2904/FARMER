@@ -24,6 +24,7 @@
   const cropSelector = new window.CropSelector();
   const waterManager = new window.WaterManager();
   const irrigationSystem = new window.IrrigationSystem(environment, waterManager);
+  const growthSystem = new window.CropGrowthSystem(environment);
   const plantingSystem = new window.PlantingSystem(
     environment,
     cropSelector,
@@ -296,6 +297,7 @@
       cropSelector.update(dt);
       waterManager.update(dt);
       irrigationSystem.update(dt);
+      growthSystem.update(dt);
       plantingSystem.update(dt);
     }
     stateManager.update(dt);
@@ -450,6 +452,7 @@
       cropSelector,
       waterManager,
       irrigationSystem,
+      growthSystem,
       plantingSystem
     };
 

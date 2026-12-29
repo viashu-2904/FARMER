@@ -44,8 +44,13 @@
     }
 
     plantOnPlot(plot) {
-      // If plot already has a crop, attempt to irrigate it if it still needs water
+      // If plot already has a crop, check if harvestable or needs water
       if (plot && !plot.blocked && plot.crop) {
+        if (plot.crop.stage === "harvestable") {
+          this.addFeedback(plot, "Ready to harvest!", "#ffe875");
+          this.plotFlashes.set(plot.id, { color: "#ffe875", age: 0, duration: 0.35 });
+          return false;
+        }
         if (this.irrigationSystem) {
           const res = this.irrigationSystem.irrigatePlot(plot, (updatedPlot, cropInfo) => {
             this.addFeedback(
@@ -77,7 +82,8 @@
       const crop = this.cropSelector.getSelectedCrop();
       plot.crop = {
         cropId: crop.id,
-        growthProgress: 0.1,
+        growthProgress: 0.08,
+        stage: "planted",
         waterCount: 0,
         isWatered: false,
         isMature: false
@@ -254,6 +260,42 @@
       ctx.fillStyle = plot.crop.isWatered ? "#b8f1ff" : "#ffd166";
       ctx.font = "9px system-ui, sans-serif";
       ctx.fillText(waterBadge, plot.x + plot.width - 33, plot.y + 15);
+
+      // Growth progress bar at bottom of plot
+      const barX = plot.x + 6;
+      const barY = plot.y + plot.height - 9;
+      const barW = plot.width - 12;
+      const barH = 4;
+      const progress = Math.max(0, Math.min(1, plot.crop.growthProgress));
+
+      ctx.fillStyle = "rgba(0, 0, 0, 0.4)";
+      ctx.beginPath();
+      ctx.roundRect(barX, barY, barW, barH, 2);
+      ctx.fill();
+
+      const isHarvestable = plot.crop.stage === "harvestable";
+      ctx.fillStyle = isHarvestable
+        ? "#ffe875"
+        : plot.crop.isWatered
+          ? "#7ce368"
+          : "#e0a94f";
+      if (progress > 0) {
+        ctx.beginPath();
+        ctx.roundRect(barX, barY, Math.max(4, barW * progress), barH, 2);
+        ctx.fill();
+      }
+
+      // Golden harvest-ready sparkle indicator
+      if (isHarvestable) {
+        const pulse = 0.65 + 0.35 * Math.sin(this.time * 6 + plot.col);
+        ctx.save();
+        ctx.globalAlpha = pulse;
+        ctx.fillStyle = "#ffe875";
+        ctx.font = "bold 10px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("★ READY", plot.x + plot.width / 2, plot.y + plot.height - 12);
+        ctx.restore();
+      }
     }
   }
 

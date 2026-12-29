@@ -181,7 +181,10 @@
       if (plot.blocked) {
         statusLabel = "Blocked";
       } else if (plot.crop && window.CROP_TYPES && window.CROP_TYPES[plot.crop.cropId]) {
-        statusLabel = window.CROP_TYPES[plot.crop.cropId].name;
+        const cropName = window.CROP_TYPES[plot.crop.cropId].name;
+        const pct = Math.round((plot.crop.growthProgress || 0) * 100);
+        const stage = plot.crop.stage || "planted";
+        statusLabel = `${cropName} · ${stage} ${pct}%`;
       }
       const text = `Plot R${plot.row + 1}·C${plot.col + 1} (${statusLabel})`;
       ctx.font = "12px system-ui, sans-serif";
