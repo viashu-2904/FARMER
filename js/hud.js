@@ -119,12 +119,32 @@
 
     #renderObjective(ctx, x, y) {
       const goal = this.gameRules.getLevelGoal();
-      const harvested = this.harvestSystem.totalHarvested;
-      const ratio = Math.min(1, harvested / goal.targetCrops);
+      const c = this.harvestSystem.harvestedCounts;
+
+      let progressRatio = 0;
+      let headerText = "";
+      let detailText = "";
+
+      if (goal.requiredByCrop) {
+        const entries = Object.entries(goal.requiredByCrop);
+        const totalNeeded = entries.reduce((sum, [, n]) => sum + n, 0);
+        const totalDone = entries.reduce(
+          (sum, [id, n]) => sum + Math.min(n, c[id] || 0),
+          0
+        );
+        progressRatio = totalNeeded > 0 ? totalDone / totalNeeded : 0;
+        headerText = `OBJECTIVE: ${totalDone}/${totalNeeded} REQUIRED`;
+        detailText = `W:${c.wheat}/2  C:${c.corn}/1  Ca:${c.carrots}/1  R:${c.rice}/1`;
+      } else {
+        const harvested = this.harvestSystem.totalHarvested;
+        progressRatio = Math.min(1, harvested / goal.targetCrops);
+        headerText = `OBJECTIVE: ${harvested}/${goal.targetCrops} CROPS`;
+        detailText = `W:${c.wheat}  C:${c.corn}  R:${c.rice}  Ca:${c.carrots}`;
+      }
 
       ctx.fillStyle = "#b8d8a3";
       ctx.font = "bold 11px system-ui, sans-serif";
-      ctx.fillText(`OBJECTIVE: ${harvested}/${goal.targetCrops} CROPS`, x, y + 22);
+      ctx.fillText(headerText, x, y + 22);
 
       const barW = 190;
       const barH = 10;
@@ -133,17 +153,16 @@
       ctx.roundRect(x, y + 29, barW, barH, 5);
       ctx.fill();
 
-      if (ratio > 0) {
-        ctx.fillStyle = ratio >= 1 ? "#ffe875" : "#6ed459";
+      if (progressRatio > 0) {
+        ctx.fillStyle = progressRatio >= 1 ? "#ffe875" : "#6ed459";
         ctx.beginPath();
-        ctx.roundRect(x, y + 29, Math.max(6, barW * ratio), barH, 5);
+        ctx.roundRect(x, y + 29, Math.max(6, barW * progressRatio), barH, 5);
         ctx.fill();
       }
 
-      const c = this.harvestSystem.harvestedCounts;
       ctx.fillStyle = "#dce7d4";
       ctx.font = "10px system-ui, sans-serif";
-      ctx.fillText(`W:${c.wheat}  C:${c.corn}  R:${c.rice}  Ca:${c.carrots}`, x, y + 53);
+      ctx.fillText(detailText, x, y + 53);
     }
 
     #renderActionButtons(y, registerButton) {

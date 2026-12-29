@@ -5,9 +5,15 @@
     constructor(environment, waterManager) {
       this.environment = environment;
       this.waterManager = waterManager;
+      this.level = 1;
       this.time = 0;
       this.activeChannels = new Map(); // plotId -> { waypoints, activeUntil }
       this.flowPulses = []; // { plot, waypoints, progress, duration, onArrive }
+    }
+
+    setupLevel(level = 1) {
+      this.level = level;
+      this.reset();
     }
 
     reset() {
@@ -23,6 +29,18 @@
       const troughEntry = { x: 728, y: 222 };
       const rowY = plot.y + plot.height / 2;
       const plotCenter = { x: plot.x + plot.width / 2, y: rowY };
+
+      // Level 3 has a trench rock obstacle on Row 2 forcing a detour
+      if (this.level === 3 && plot.row === 1) {
+        return [
+          pondSource,
+          { x: 728, y: 318 },
+          troughEntry,
+          { x: 748, y: 260 },
+          { x: 748, y: rowY },
+          plotCenter
+        ];
+      }
 
       return [
         pondSource,
@@ -54,8 +72,9 @@
         };
       }
 
-      if (this.waterManager && !this.waterManager.consume(1)) {
-        return { ok: false, reason: "Insufficient water!" };
+      const cost = plot.irrigationCost || 1;
+      if (this.waterManager && !this.waterManager.consume(cost)) {
+        return { ok: false, reason: `Insufficient water! Need ${cost}💧` };
       }
 
       const waypoints = this.getPathToPlot(plot);
@@ -112,6 +131,17 @@
         { x: 728, y: 215 },
         { x: 728, y: 405 }
       ], false);
+
+      // Level 3 trench obstacle marker (debris blocking direct Row 2 header)
+      if (this.level === 3) {
+        ctx.fillStyle = "#6c6f73";
+        ctx.beginPath();
+        ctx.ellipse(728, 326, 9, 7, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#3f4145";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
 
       // Active irrigation channels to plots
       for (const channel of this.activeChannels.values()) {

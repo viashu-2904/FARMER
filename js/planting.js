@@ -2,9 +2,15 @@
   "use strict";
 
   const BLOCKED_PLOTS_BY_LEVEL = Object.freeze({
-    1: [],           // Simple open field for Level 1: Beginner's Farm
-    2: [4, 13],      // 2 blocked plots in Season 2
-    3: [2, 11, 15]   // 3 blocked plots in Season 3
+    1: [],              // Simple open field for Level 1: Beginner's Farm
+    2: [4, 13],         // 2 blocked plots in Level 2
+    3: [2, 7, 11, 15]   // 4 blocked plots in Level 3: Water Crisis
+  });
+
+  const CLOGGED_PLOTS_BY_LEVEL = Object.freeze({
+    1: [],
+    2: [],
+    3: [4, 13]          // Irrigation obstacle plots (+1 extra water cost)
   });
 
   class PlantingSystem {
@@ -28,12 +34,14 @@
 
     setupLevel(level = 1) {
       const blockedIndices = BLOCKED_PLOTS_BY_LEVEL[level] || [];
+      const cloggedIndices = CLOGGED_PLOTS_BY_LEVEL[level] || [];
       this.feedbacks = [];
       this.plotFlashes.clear();
 
       this.environment.plots.forEach((plot, idx) => {
         plot.crop = null;
         plot.blocked = blockedIndices.includes(idx);
+        plot.irrigationCost = cloggedIndices.includes(idx) ? 2 : 1;
       });
     }
 
@@ -169,8 +177,13 @@
       for (const plot of this.environment.plots) {
         if (plot.blocked) {
           this.#drawBlockedObstacle(ctx, plot);
-        } else if (plot.crop) {
-          this.#drawPlantedCrop(ctx, plot);
+        } else {
+          if (plot.irrigationCost > 1) {
+            this.#drawCloggedBadge(ctx, plot);
+          }
+          if (plot.crop) {
+            this.#drawPlantedCrop(ctx, plot);
+          }
         }
 
         const flash = this.plotFlashes.get(plot.id);
@@ -233,6 +246,17 @@
       ctx.beginPath();
       ctx.ellipse(cx, cy, 20, 13, 0, 0, Math.PI * 2);
       ctx.stroke();
+    }
+
+    #drawCloggedBadge(ctx, plot) {
+      ctx.fillStyle = "rgba(130, 68, 22, 0.85)";
+      ctx.beginPath();
+      ctx.roundRect(plot.x + 5, plot.y + plot.height - 20, 44, 14, 3);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffd166";
+      ctx.font = "bold 9px system-ui, sans-serif";
+      ctx.fillText("⚠ +1💧", plot.x + 8, plot.y + plot.height - 10);
     }
 
     #drawPlantedCrop(ctx, plot) {

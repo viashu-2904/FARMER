@@ -71,7 +71,7 @@
       mainMenu.reset();
       playerControls.reset();
       waterManager.setupLevel(1);
-      irrigationSystem.reset();
+      irrigationSystem.setupLevel(1);
       harvestSystem.reset();
       beginnerTutorial.reset();
       changingFields.reset();
@@ -81,7 +81,7 @@
       if (prevState !== GAME_STATES.PAUSED) {
         playerControls.clearSelection();
         waterManager.setupLevel(stateManager.currentLevel);
-        irrigationSystem.reset();
+        irrigationSystem.setupLevel(stateManager.currentLevel);
         harvestSystem.reset();
         beginnerTutorial.reset();
         changingFields.reset();

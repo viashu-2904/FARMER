@@ -27,8 +27,8 @@
     },
     {
       level: 3,
-      name: "Season 3: Autumn Bounty",
-      description: "Final season challenge for master farmers."
+      name: "Level 3: Water Crisis",
+      description: "Strict water limits, irrigation obstacles, and multi-crop goals."
     }
   ]);
 

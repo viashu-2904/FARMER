@@ -2,9 +2,13 @@
   "use strict";
 
   const LEVEL_GOALS = Object.freeze({
-    1: { targetCrops: 4, label: "Harvest 4 crops" },
-    2: { targetCrops: 5, label: "Harvest 5 crops" },
-    3: { targetCrops: 6, label: "Harvest 6 crops" }
+    1: { targetCrops: 4, label: "Beginner's Farm: Harvest 4 crops" },
+    2: { targetCrops: 5, label: "Changing Fields: Harvest 5 crops" },
+    3: {
+      targetCrops: 5,
+      requiredByCrop: { wheat: 2, corn: 1, carrots: 1, rice: 1 },
+      label: "Water Crisis: 2 Wheat, 1 Corn, 1 Carrots, 1 Rice"
+    }
   });
 
   class GameRules {
@@ -125,7 +129,17 @@
     checkLevelCompletion() {
       if (this.stateManager.currentState !== window.GAME_STATES.PLAYING) return false;
       const goal = this.getLevelGoal();
-      if (this.harvestSystem.totalHarvested >= goal.targetCrops) {
+
+      let completed = false;
+      if (goal.requiredByCrop) {
+        completed = Object.entries(goal.requiredByCrop).every(
+          ([cropId, needed]) => (this.harvestSystem.harvestedCounts[cropId] || 0) >= needed
+        );
+      } else {
+        completed = this.harvestSystem.totalHarvested >= goal.targetCrops;
+      }
+
+      if (completed) {
         const timeBonus = Math.ceil(this.stateManager.levelTimeRemaining) * 5;
         this.stateManager.completeLevel(timeBonus);
         return true;
