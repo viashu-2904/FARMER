@@ -14,28 +14,13 @@
     { id: "hard", label: "Hard (60s)", duration: 60 }
   ]);
 
-  const LEVELS = Object.freeze([
-    {
-      level: 1,
-      name: "Level 1: Beginner's Farm",
-      description: "Simple open field, plenty of water, and guided tutorial tips."
-    },
-    {
-      level: 2,
-      name: "Level 2: Changing Fields",
-      description: "Shifting field layouts, dynamic plot availability, and tighter countdown."
-    },
-    {
-      level: 3,
-      name: "Level 3: Water Crisis",
-      description: "Strict water limits, irrigation obstacles, and multi-crop goals."
-    },
-    {
-      level: 4,
-      name: "Level 4: Master Farmer",
-      description: "Changing layouts, scarce water, obstacles, and 6-crop mastery."
-    }
-  ]);
+  const LEVELS = Object.freeze(
+    Object.values(window.LEVEL_CONFIGS || {}).map((cfg) => ({
+      level: cfg.level,
+      name: cfg.name,
+      description: cfg.description
+    }))
+  );
 
   class MainMenu {
     constructor(stateManager) {

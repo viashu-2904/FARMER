@@ -1,60 +1,7 @@
 (() => {
   "use strict";
 
-  const CROP_TYPES = Object.freeze({
-    wheat: {
-      id: "wheat",
-      name: "Wheat",
-      hotkey: "1",
-      waterRequired: 1,
-      growthDuration: 8,
-      scoreValue: 40,
-      colors: {
-        seed: "#cbb668",
-        sprout: "#80c94f",
-        mature: "#eab838"
-      }
-    },
-    corn: {
-      id: "corn",
-      name: "Corn",
-      hotkey: "2",
-      waterRequired: 2,
-      growthDuration: 12,
-      scoreValue: 75,
-      colors: {
-        seed: "#e5c158",
-        sprout: "#4fa842",
-        mature: "#f7d436"
-      }
-    },
-    rice: {
-      id: "rice",
-      name: "Rice",
-      hotkey: "3",
-      waterRequired: 3,
-      growthDuration: 15,
-      scoreValue: 110,
-      colors: {
-        seed: "#dad3a2",
-        sprout: "#42a85b",
-        mature: "#e6da83"
-      }
-    },
-    carrots: {
-      id: "carrots",
-      name: "Carrots",
-      hotkey: "4",
-      waterRequired: 2,
-      growthDuration: 10,
-      scoreValue: 60,
-      colors: {
-        seed: "#d4853b",
-        sprout: "#56bd48",
-        mature: "#f47820"
-      }
-    }
-  });
+  const CROP_TYPES = window.CROP_CONFIG || {};
 
   const CROP_ORDER = Object.freeze(["wheat", "corn", "rice", "carrots"]);
 

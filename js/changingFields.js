@@ -20,15 +20,26 @@
       this.startOffsets = [0, 0, 0];
     }
 
+    getLevelLayout() {
+      if (typeof window.getLevelConfig === "function") {
+        return window.getLevelConfig(this.stateManager.currentLevel).fieldLayout;
+      }
+      return {
+        shifting: this.stateManager.currentLevel === 2 || this.stateManager.currentLevel === 4,
+        shiftInterval: this.stateManager.currentLevel === 4 ? 12 : SHIFT_INTERVAL,
+        patterns: LAYOUT_PATTERNS
+      };
+    }
+
     isActive() {
       return (
         this.stateManager.currentState === window.GAME_STATES.PLAYING &&
-        (this.stateManager.currentLevel === 2 || this.stateManager.currentLevel === 4)
+        this.getLevelLayout().shifting
       );
     }
 
     getShiftInterval() {
-      return this.stateManager.currentLevel === 4 ? 12 : SHIFT_INTERVAL;
+      return this.getLevelLayout().shiftInterval || SHIFT_INTERVAL;
     }
 
     reset() {
@@ -41,8 +52,9 @@
     }
 
     triggerShift() {
-      this.patternIndex = (this.patternIndex + 1) % LAYOUT_PATTERNS.length;
-      const pattern = LAYOUT_PATTERNS[this.patternIndex];
+      const patterns = this.getLevelLayout().patterns || LAYOUT_PATTERNS;
+      this.patternIndex = (this.patternIndex + 1) % patterns.length;
+      const pattern = patterns[this.patternIndex];
 
       this.startOffsets = this.targetOffsets.slice();
       this.targetOffsets = pattern.rowOffsets.slice();
@@ -112,7 +124,8 @@
     render(ctx) {
       if (!this.isActive()) return;
 
-      const pattern = LAYOUT_PATTERNS[this.patternIndex];
+      const patterns = this.getLevelLayout().patterns || LAYOUT_PATTERNS;
+      const pattern = patterns[this.patternIndex] || patterns[0];
       const secs = Math.ceil(this.shiftTimer);
       const isSoon = secs <= 3;
 

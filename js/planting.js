@@ -35,8 +35,12 @@
     }
 
     setupLevel(level = 1) {
-      const blockedIndices = BLOCKED_PLOTS_BY_LEVEL[level] || [];
-      const cloggedIndices = CLOGGED_PLOTS_BY_LEVEL[level] || [];
+      const cfg =
+        typeof window.getLevelConfig === "function"
+          ? window.getLevelConfig(level).obstacles
+          : { blockedPlots: [], cloggedPlots: [] };
+      const blockedIndices = cfg.blockedPlots || [];
+      const cloggedIndices = cfg.cloggedPlots || [];
       this.feedbacks = [];
       this.plotFlashes.clear();
 

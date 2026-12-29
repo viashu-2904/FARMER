@@ -25,6 +25,9 @@
     }
 
     getLevelGoal(level = this.stateManager.currentLevel) {
+      if (typeof window.getLevelConfig === "function") {
+        return window.getLevelConfig(level).objective;
+      }
       return LEVEL_GOALS[level] || LEVEL_GOALS[1];
     }
 

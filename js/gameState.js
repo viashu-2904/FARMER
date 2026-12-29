@@ -90,6 +90,10 @@
     }
 
     getDurationForLevel(level) {
+      if (typeof window.getLevelConfig === "function") {
+        const cfg = window.getLevelConfig(level);
+        return Math.max(cfg.timer.minDuration, this.levelDuration + cfg.timer.offset);
+      }
       return Math.max(55, this.levelDuration - (level - 1) * 10);
     }
 

@@ -19,7 +19,10 @@
     }
 
     setupLevel(level = 1) {
-      const cfg = WATER_BY_LEVEL[level] || WATER_BY_LEVEL[1];
+      const cfg =
+        typeof window.getLevelConfig === "function"
+          ? window.getLevelConfig(level).water
+          : { tank: 15, pond: 8 };
       this.maxTank = cfg.tank;
       this.currentWater = cfg.tank;
       this.pondReserve = cfg.pond;
