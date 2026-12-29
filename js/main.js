@@ -20,10 +20,16 @@
     levelDuration: 90
   });
   const mainMenu = new window.MainMenu(stateManager);
+  const playerControls = new window.PlayerControls(environment);
 
   stateManager.onChange((nextState) => {
     if (nextState === GAME_STATES.TITLE) {
       mainMenu.reset();
+      playerControls.reset();
+    } else if (nextState === GAME_STATES.PLAYING) {
+      playerControls.clearHover();
+    } else {
+      playerControls.clearHover();
     }
   });
 
@@ -46,13 +52,18 @@
   }
 
   /**
-   * Convert pointer client coordinates to logical canvas coordinates.
+   * Convert pointer client coordinates to logical canvas coordinates,
+   * accounting for CSS borders and responsive scaling.
    */
   function getCanvasCoords(event) {
     const rect = canvas.getBoundingClientRect();
+    const contentLeft = rect.left + canvas.clientLeft;
+    const contentTop = rect.top + canvas.clientTop;
+    const contentWidth = canvas.clientWidth || rect.width;
+    const contentHeight = canvas.clientHeight || rect.height;
     return {
-      x: ((event.clientX - rect.left) / rect.width) * GAME_WIDTH,
-      y: ((event.clientY - rect.top) / rect.height) * GAME_HEIGHT
+      x: ((event.clientX - contentLeft) / contentWidth) * GAME_WIDTH,
+      y: ((event.clientY - contentTop) / contentHeight) * GAME_HEIGHT
     };
   }
 
@@ -257,6 +268,9 @@
     if (stateManager.currentState !== GAME_STATES.PAUSED) {
       environment.update(dt);
     }
+    if (stateManager.currentState === GAME_STATES.PLAYING) {
+      playerControls.update(dt);
+    }
     stateManager.update(dt);
   }
 
@@ -268,6 +282,7 @@
     environment.render(ctx);
 
     if (stateManager.currentState === GAME_STATES.PLAYING) {
+      playerControls.render(ctx);
       renderPlayingHud();
     } else {
       renderStateOverlay();
@@ -317,7 +332,21 @@
       (b) => x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + b.height
     );
     uiState.hoveredButtonId = hit ? hit.id : null;
-    canvas.style.cursor = hit ? "pointer" : "default";
+
+    let hoveredPlot = null;
+    if (stateManager.currentState === GAME_STATES.PLAYING) {
+      hoveredPlot = playerControls.handleMouseMove(x, y, Boolean(hit));
+    } else {
+      playerControls.clearHover();
+    }
+
+    canvas.style.cursor = hit || hoveredPlot ? "pointer" : "default";
+  }
+
+  function handleMouseLeave() {
+    uiState.hoveredButtonId = null;
+    playerControls.handleMouseLeave();
+    canvas.style.cursor = "default";
   }
 
   function handleClick(event) {
@@ -327,6 +356,11 @@
     );
     if (hit) {
       hit.onClick();
+      return;
+    }
+
+    if (stateManager.currentState === GAME_STATES.PLAYING) {
+      playerControls.handleClick(x, y, false);
     }
   }
 
@@ -354,12 +388,14 @@
     window.addEventListener("resize", configureCanvas);
     window.addEventListener("keydown", handleKeyDown);
     canvas.addEventListener("mousemove", handleMouseMove);
+    canvas.addEventListener("mouseleave", handleMouseLeave);
     canvas.addEventListener("click", handleClick);
 
     window.game = {
       stateManager,
       environment,
-      mainMenu
+      mainMenu,
+      playerControls
     };
 
     requestAnimationFrame(gameLoop);
