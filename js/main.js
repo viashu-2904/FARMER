@@ -19,8 +19,9 @@
     maxLevels: 4,
     levelDuration: 90
   });
+  const audioManager = new window.AudioManager();
   const campaignProgress = new window.CampaignProgress(4);
-  const mainMenu = new window.MainMenu(stateManager, campaignProgress);
+  const mainMenu = new window.MainMenu(stateManager, campaignProgress, audioManager);
   const cropSelector = new window.CropSelector();
   const waterManager = new window.WaterManager();
   const irrigationSystem = new window.IrrigationSystem(environment, waterManager);
@@ -62,11 +63,23 @@
   );
 
   playerControls.onPlotSelect = (plot) => {
+    const hadCrop = Boolean(plot && plot.crop);
+    const wasHarvestable = Boolean(
+      plot && plot.crop && (plot.crop.stage === "harvestable" || plot.crop.isMature)
+    );
     const didAct = plantingSystem.plantOnPlot(plot);
     if (!didAct && plantingSystem.feedbacks.length > 0) {
       const latest = plantingSystem.feedbacks[plantingSystem.feedbacks.length - 1];
       gameRules.notify(latest.text, "error");
+      audioManager.playSfx("error");
     } else if (didAct) {
+      if (wasHarvestable) {
+        audioManager.playSfx("harvest");
+      } else if (hadCrop) {
+        audioManager.playSfx("water");
+      } else {
+        audioManager.playSfx("plant");
+      }
       gameRules.checkLevelCompletion();
     }
   };
@@ -97,8 +110,12 @@
       nextState === GAME_STATES.CAMPAIGN_COMPLETE
     ) {
       playerControls.clearHover();
+      audioManager.playSfx("win");
       const levelScore = Math.max(0, stateManager.score - stateManager.levelStartScore);
       campaignProgress.recordLevelComplete(stateManager.currentLevel, levelScore);
+    } else if (nextState === GAME_STATES.GAME_OVER) {
+      playerControls.clearHover();
+      audioManager.playSfx("lose");
     } else {
       playerControls.clearHover();
     }
@@ -423,8 +440,15 @@
   }
 
   function handleKeyDown(event) {
+    audioManager.ensureContext();
+    audioManager.startMusic();
     const state = stateManager.currentState;
     const key = event.key.toLowerCase();
+
+    if (key === "m") {
+      audioManager.toggleMute();
+      return;
+    }
 
     if (key === "p" || key === "escape") {
       if (state === GAME_STATES.PLAYING) {
@@ -445,7 +469,9 @@
       const res = harvestSystem.harvestPlot(playerControls.selectedPlot, plantingSystem);
       if (!res.ok) {
         gameRules.notify(res.reason, "error");
+        audioManager.playSfx("error");
       } else {
+        audioManager.playSfx("harvest");
         gameRules.checkLevelCompletion();
       }
       return;
@@ -490,8 +516,12 @@
       nextState === GAME_STATES.CAMPAIGN_COMPLETE
     ) {
       playerControls.clearHover();
+      audioManager.playSfx("win");
       const levelScore = Math.max(0, stateManager.score - stateManager.levelStartScore);
       campaignProgress.recordLevelComplete(stateManager.currentLevel, levelScore);
+    } else if (nextState === GAME_STATES.GAME_OVER) {
+      playerControls.clearHover();
+      audioManager.playSfx("lose");
     } else {
       playerControls.clearHover();
     }
@@ -506,11 +536,14 @@
   }
 
   function handleClick(event) {
+    audioManager.ensureContext();
+    audioManager.startMusic();
     const { x, y } = getCanvasCoords(event);
     const hit = uiState.buttons.find(
       (b) => x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + b.height
     );
     if (hit) {
+      audioManager.playSfx("button");
       hit.onClick();
       return;
     }
@@ -525,12 +558,14 @@
         if (!refillCheck.ok) {
           plantingSystem.addFeedback(pondAnchor, refillCheck.reason, "#ff7b7b");
           gameRules.notify(refillCheck.reason, "error");
+          audioManager.playSfx("error");
           return;
         }
         const added = waterManager.refillFromPond(3);
         if (added > 0) {
           plantingSystem.addFeedback(pondAnchor, `+${added} Water!`, "#7fd4ff");
           gameRules.notify(`Refilled +${added} water from pond.`, "info");
+          audioManager.playSfx("water");
         }
         return;
       }
@@ -568,6 +603,7 @@
 
     window.game = {
       stateManager,
+      audioManager,
       campaignProgress,
       environment,
       mainMenu,

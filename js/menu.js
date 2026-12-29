@@ -23,9 +23,10 @@
   );
 
   class MainMenu {
-    constructor(stateManager, campaignProgress = null) {
+    constructor(stateManager, campaignProgress = null, audioManager = null) {
       this.stateManager = stateManager;
       this.campaignProgress = campaignProgress;
+      this.audioManager = audioManager;
       this.activeScreen = MENU_SCREENS.MAIN;
       this.settings = {
         soundEnabled: true,
@@ -311,8 +312,8 @@
     }
 
     #renderSettings(ctx, width, height, registerButton) {
-      const panelW = 480;
-      const panelH = 380;
+      const panelW = 500;
+      const panelH = 420;
       const panelX = (width - panelW) / 2;
       const panelY = (height - panelH) / 2;
 
@@ -326,12 +327,17 @@
         "Customize audio, difficulty, and display"
       );
 
-      const labelX = panelX + 40;
-      const btnX = panelX + panelW - 180;
-      const btnW = 140;
-      const btnH = 36;
-      let rowY = panelY + 110;
-      const stepY = 52;
+      const labelX = panelX + 36;
+      const btnX = panelX + panelW - 186;
+      const btnW = 150;
+      const btnH = 34;
+      let rowY = panelY + 98;
+      const stepY = 46;
+
+      const volPct = this.audioManager
+        ? Math.round(this.audioManager.masterVolume * 100)
+        : 70;
+      const isMuted = this.audioManager ? this.audioManager.muted : false;
 
       const rows = [
         {
@@ -341,6 +347,9 @@
           variant: this.settings.soundEnabled ? "primary" : "secondary",
           onClick: () => {
             this.settings.soundEnabled = !this.settings.soundEnabled;
+            if (this.audioManager) {
+              this.audioManager.setSfxEnabled(this.settings.soundEnabled);
+            }
           }
         },
         {
@@ -350,6 +359,20 @@
           variant: this.settings.musicEnabled ? "primary" : "secondary",
           onClick: () => {
             this.settings.musicEnabled = !this.settings.musicEnabled;
+            if (this.audioManager) {
+              this.audioManager.setMusicEnabled(this.settings.musicEnabled);
+            }
+          }
+        },
+        {
+          id: "setting-mute",
+          label: "Mute All Audio",
+          value: isMuted ? "MUTED" : "ACTIVE",
+          variant: isMuted ? "secondary" : "primary",
+          onClick: () => {
+            if (this.audioManager) {
+              this.audioManager.toggleMute();
+            }
           }
         },
         {
@@ -376,19 +399,53 @@
 
       for (const row of rows) {
         ctx.fillStyle = "#e8f0e2";
-        ctx.font = "bold 15px system-ui, sans-serif";
-        ctx.fillText(row.label, labelX, rowY + 23);
+        ctx.font = "bold 14px system-ui, sans-serif";
+        ctx.fillText(row.label, labelX, rowY + 22);
 
         registerButton(row.id, btnX, rowY, btnW, btnH, row.value, row.onClick, row.variant);
         rowY += stepY;
       }
 
+      // Master Volume - / + row
+      ctx.fillStyle = "#e8f0e2";
+      ctx.font = "bold 14px system-ui, sans-serif";
+      ctx.fillText(`Master Volume: ${volPct}%`, labelX, rowY + 22);
+
+      registerButton(
+        "setting-vol-down",
+        btnX,
+        rowY,
+        70,
+        btnH,
+        "- 10%",
+        () => {
+          if (this.audioManager) {
+            this.audioManager.setMasterVolume(this.audioManager.masterVolume - 0.1);
+          }
+        },
+        "secondary"
+      );
+      registerButton(
+        "setting-vol-up",
+        btnX + 80,
+        rowY,
+        70,
+        btnH,
+        "+ 10%",
+        () => {
+          if (this.audioManager) {
+            this.audioManager.setMasterVolume(this.audioManager.masterVolume + 0.1);
+          }
+        },
+        "primary"
+      );
+
       registerButton(
         "settings-back",
         (width - 140) / 2,
-        panelY + panelH - 54,
+        panelY + panelH - 48,
         140,
-        38,
+        36,
         "Back",
         () => {
           this.activeScreen = MENU_SCREENS.MAIN;
