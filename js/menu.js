@@ -23,8 +23,9 @@
   );
 
   class MainMenu {
-    constructor(stateManager) {
+    constructor(stateManager, campaignProgress = null) {
       this.stateManager = stateManager;
+      this.campaignProgress = campaignProgress;
       this.activeScreen = MENU_SCREENS.MAIN;
       this.settings = {
         soundEnabled: true,
@@ -170,49 +171,91 @@
       let rowY = panelY + 96;
 
       for (const lvl of LEVELS) {
-        ctx.fillStyle = "rgba(44, 62, 38, 0.85)";
+        const unlocked = this.campaignProgress
+          ? this.campaignProgress.isLevelUnlocked(lvl.level)
+          : true;
+        const completed = this.campaignProgress
+          ? this.campaignProgress.isLevelCompleted(lvl.level)
+          : false;
+        const bestScore = this.campaignProgress
+          ? this.campaignProgress.getBestScore(lvl.level)
+          : 0;
+
+        ctx.fillStyle = unlocked
+          ? "rgba(44, 62, 38, 0.88)"
+          : "rgba(30, 36, 28, 0.65)";
         ctx.beginPath();
         ctx.roundRect(rowX, rowY, rowW, rowH, 10);
         ctx.fill();
 
-        ctx.strokeStyle = "rgba(184, 216, 163, 0.28)";
+        ctx.strokeStyle = completed
+          ? "rgba(155, 229, 100, 0.55)"
+          : unlocked
+            ? "rgba(184, 216, 163, 0.28)"
+            : "rgba(255, 255, 255, 0.1)";
         ctx.lineWidth = 1.2;
         ctx.beginPath();
         ctx.roundRect(rowX, rowY, rowW, rowH, 10);
         ctx.stroke();
 
-        ctx.fillStyle = "#f4f7ee";
+        ctx.fillStyle = unlocked ? "#f4f7ee" : "#8b9485";
         ctx.font = "bold 15px system-ui, sans-serif";
-        ctx.fillText(lvl.name, rowX + 14, rowY + 23);
+        const statusTag = completed
+          ? `  ✓ Cleared (Best: ${bestScore})`
+          : !unlocked
+            ? "  🔒 Locked"
+            : "";
+        ctx.fillText(`${lvl.name}${statusTag}`, rowX + 14, rowY + 23);
 
-        ctx.fillStyle = "#c8dec0";
+        ctx.fillStyle = unlocked ? "#c8dec0" : "#6f786b";
         ctx.font = "12px system-ui, sans-serif";
-        ctx.fillText(lvl.description, rowX + 14, rowY + 42);
-
-        registerButton(
-          `level-${lvl.level}`,
-          rowX + rowW - 96,
-          rowY + 11,
-          82,
-          34,
-          "Start",
-          () => {
-            this.stateManager.startAtLevel(lvl.level);
-          }
+        ctx.fillText(
+          unlocked ? lvl.description : `Complete Level ${lvl.level - 1} to unlock.`,
+          rowX + 14,
+          rowY + 42
         );
+
+        if (unlocked) {
+          registerButton(
+            `level-${lvl.level}`,
+            rowX + rowW - 96,
+            rowY + 11,
+            82,
+            34,
+            completed ? "Replay" : "Start",
+            () => {
+              this.stateManager.startAtLevel(lvl.level);
+            }
+          );
+        }
 
         rowY += rowH + 10;
       }
 
       registerButton(
         "levels-back",
-        (width - 140) / 2,
+        width / 2 - 150,
         panelY + panelH - 50,
-        140,
+        136,
         36,
         "Back",
         () => {
           this.activeScreen = MENU_SCREENS.MAIN;
+        },
+        "secondary"
+      );
+
+      registerButton(
+        "levels-reset",
+        width / 2 + 14,
+        panelY + panelH - 50,
+        136,
+        36,
+        "Reset Progress",
+        () => {
+          if (this.campaignProgress) {
+            this.campaignProgress.reset();
+          }
         },
         "secondary"
       );

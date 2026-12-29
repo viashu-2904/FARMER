@@ -19,7 +19,8 @@
     maxLevels: 4,
     levelDuration: 90
   });
-  const mainMenu = new window.MainMenu(stateManager);
+  const campaignProgress = new window.CampaignProgress(4);
+  const mainMenu = new window.MainMenu(stateManager, campaignProgress);
   const cropSelector = new window.CropSelector();
   const waterManager = new window.WaterManager();
   const irrigationSystem = new window.IrrigationSystem(environment, waterManager);
@@ -91,6 +92,13 @@
         changingFields.reset();
         plantingSystem.setupLevel(stateManager.currentLevel);
       }
+    } else if (
+      nextState === GAME_STATES.LEVEL_COMPLETE ||
+      nextState === GAME_STATES.CAMPAIGN_COMPLETE
+    ) {
+      playerControls.clearHover();
+      const levelScore = Math.max(0, stateManager.score - stateManager.levelStartScore);
+      campaignProgress.recordLevelComplete(stateManager.currentLevel, levelScore);
     } else {
       playerControls.clearHover();
     }
@@ -440,6 +448,13 @@
     let hoveredPlot = null;
     if (stateManager.currentState === GAME_STATES.PLAYING) {
       hoveredPlot = playerControls.handleMouseMove(x, y, Boolean(hit));
+    } else if (
+      nextState === GAME_STATES.LEVEL_COMPLETE ||
+      nextState === GAME_STATES.CAMPAIGN_COMPLETE
+    ) {
+      playerControls.clearHover();
+      const levelScore = Math.max(0, stateManager.score - stateManager.levelStartScore);
+      campaignProgress.recordLevelComplete(stateManager.currentLevel, levelScore);
     } else {
       playerControls.clearHover();
     }
@@ -516,6 +531,7 @@
 
     window.game = {
       stateManager,
+      campaignProgress,
       environment,
       mainMenu,
       playerControls,
