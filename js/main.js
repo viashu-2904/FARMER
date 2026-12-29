@@ -133,14 +133,16 @@
   };
 
   /**
-   * Configure logical canvas dimensions with devicePixelRatio scaling
-   * for crisp rendering on high-DPI displays.
+   * Configure logical canvas dimensions with display-size and devicePixelRatio
+   * scaling for crisp rendering across all desktop resolutions.
    */
   function configureCanvas() {
     const dpr = window.devicePixelRatio || 1;
-    canvas.width = GAME_WIDTH * dpr;
-    canvas.height = GAME_HEIGHT * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const cssScale = (canvas.clientWidth || GAME_WIDTH) / GAME_WIDTH;
+    const renderScale = Math.min(3, Math.max(1, cssScale * dpr));
+    canvas.width = Math.round(GAME_WIDTH * renderScale);
+    canvas.height = Math.round(GAME_HEIGHT * renderScale);
+    ctx.setTransform(renderScale, 0, 0, renderScale, 0, 0);
   }
 
   /**
@@ -154,8 +156,8 @@
     const contentWidth = canvas.clientWidth || rect.width;
     const contentHeight = canvas.clientHeight || rect.height;
     return {
-      x: ((event.clientX - contentLeft) / contentWidth) * GAME_WIDTH,
-      y: ((event.clientY - contentTop) / contentHeight) * GAME_HEIGHT
+      x: Math.max(0, Math.min(GAME_WIDTH, ((event.clientX - contentLeft) / contentWidth) * GAME_WIDTH)),
+      y: Math.max(0, Math.min(GAME_HEIGHT, ((event.clientY - contentTop) / contentHeight) * GAME_HEIGHT))
     };
   }
 
@@ -648,6 +650,9 @@
   function init() {
     configureCanvas();
     window.addEventListener("resize", configureCanvas);
+    if (typeof ResizeObserver === "function") {
+      new ResizeObserver(configureCanvas).observe(canvas);
+    }
     window.addEventListener("keydown", handleKeyDown);
     canvas.addEventListener("mousemove", handleMouseMove);
     canvas.addEventListener("mousedown", handleMouseDown);
