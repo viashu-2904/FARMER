@@ -259,37 +259,6 @@
     return { cardX, cardY, cardW, cardH };
   }
 
-  function renderPlayingHud() {
-    ctx.fillStyle = "rgba(22, 32, 19, 0.78)";
-    ctx.beginPath();
-    ctx.roundRect(16, 12, 430, 52, 8);
-    ctx.fill();
-
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.roundRect(16, 12, 430, 52, 8);
-    ctx.stroke();
-
-    ctx.fillStyle = "#f4f7ee";
-    ctx.font = "bold 16px system-ui, sans-serif";
-    ctx.fillText(
-      `LEVEL ${stateManager.currentLevel}/${stateManager.maxLevels}   |   SCORE: ${stateManager.score}`,
-      30,
-      34
-    );
-
-    ctx.fillStyle = "#b8d8a3";
-    ctx.font = "13px system-ui, sans-serif";
-    const timeLeft = Math.ceil(stateManager.levelTimeRemaining);
-    const fpsSegment = mainMenu.settings.showFps ? `   |   ${uiState.fps} FPS` : "";
-    ctx.fillText(`Time: ${timeLeft}s${fpsSegment}   |   P / Esc: Pause`, 30, 54);
-
-    registerButton("pause", GAME_WIDTH - 116, 16, 96, 36, "Pause", () => {
-      stateManager.pauseGame();
-    }, "secondary");
-  }
-
   function renderStateOverlay() {
     const state = stateManager.currentState;
     const centerX = GAME_WIDTH / 2;
