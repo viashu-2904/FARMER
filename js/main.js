@@ -31,6 +31,13 @@
     waterManager,
     harvestSystem
   });
+  const gameHud = new window.GameHud({
+    stateManager,
+    waterManager,
+    harvestSystem,
+    gameRules,
+    mainMenu
+  });
   const plantingSystem = new window.PlantingSystem(
     environment,
     cropSelector,
@@ -333,10 +340,8 @@
       harvestSystem.render(ctx);
       playerControls.render(ctx);
       cropSelector.render(ctx, GAME_WIDTH, GAME_HEIGHT, registerButton);
-      waterManager.renderHud(ctx, cropSelector.getSelectedCrop());
-      harvestSystem.renderHud(ctx);
-      gameRules.renderHud(ctx, GAME_WIDTH);
-      renderPlayingHud();
+      gameHud.render(ctx, GAME_WIDTH, uiState.fps, registerButton);
+      gameRules.renderBanner(ctx, GAME_WIDTH);
     } else {
       renderStateOverlay();
     }
@@ -488,6 +493,7 @@
       growthSystem,
       harvestSystem,
       gameRules,
+      gameHud,
       plantingSystem
     };
 

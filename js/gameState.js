@@ -135,6 +135,23 @@
       return this.transitionTo(GAME_STATES.PLAYING);
     }
 
+    restartLevel() {
+      if (
+        this.currentState !== GAME_STATES.PLAYING &&
+        this.currentState !== GAME_STATES.PAUSED
+      ) {
+        return false;
+      }
+      this.levelTimeRemaining = this.levelDuration;
+      if (this.currentState === GAME_STATES.PAUSED) {
+        return this.transitionTo(GAME_STATES.PLAYING);
+      }
+      for (const listener of this.listeners) {
+        listener(GAME_STATES.PLAYING, GAME_STATES.PLAYING);
+      }
+      return true;
+    }
+
     returnToTitle() {
       this.currentLevel = 1;
       this.score = 0;

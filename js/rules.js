@@ -142,6 +142,39 @@
       }
     }
 
+    renderBanner(ctx, canvasWidth) {
+      if (!this.banner) return;
+      const alpha = Math.min(1, (this.banner.duration - this.banner.age) * 2.5);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, alpha);
+      ctx.font = "bold 13px system-ui, sans-serif";
+      const textW = ctx.measureText(this.banner.text).width;
+      const bw = textW + 28;
+      const bh = 28;
+      const bx = (canvasWidth - bw) / 2;
+      const by = 84;
+
+      const isError = this.banner.type === "error";
+      ctx.fillStyle = isError
+        ? "rgba(96, 26, 26, 0.92)"
+        : "rgba(24, 42, 22, 0.92)";
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 8);
+      ctx.fill();
+
+      ctx.strokeStyle = isError ? "#ff6b6b" : "#9be564";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 8);
+      ctx.stroke();
+
+      ctx.fillStyle = isError ? "#ffd4d4" : "#e8f7da";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(this.banner.text, canvasWidth / 2, by + bh / 2 + 0.5);
+      ctx.restore();
+    }
+
     renderHud(ctx, canvasWidth) {
       const goal = this.getLevelGoal();
       const current = this.harvestSystem.totalHarvested;
@@ -168,38 +201,7 @@
       ctx.font = "bold 12px system-ui, sans-serif";
       ctx.fillText(`Goal: ${current}/${goal.targetCrops} crops`, gx + 12, gy + 18);
 
-      // Rule feedback toast banner (top-center below HUD)
-      if (this.banner) {
-        const alpha = Math.min(1, (this.banner.duration - this.banner.age) * 2.5);
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, alpha);
-        ctx.font = "bold 13px system-ui, sans-serif";
-        const textW = ctx.measureText(this.banner.text).width;
-        const bw = textW + 28;
-        const bh = 28;
-        const bx = (canvasWidth - bw) / 2;
-        const by = 106;
-
-        const isError = this.banner.type === "error";
-        ctx.fillStyle = isError
-          ? "rgba(96, 26, 26, 0.92)"
-          : "rgba(24, 42, 22, 0.92)";
-        ctx.beginPath();
-        ctx.roundRect(bx, by, bw, bh, 8);
-        ctx.fill();
-
-        ctx.strokeStyle = isError ? "#ff6b6b" : "#9be564";
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.roundRect(bx, by, bw, bh, 8);
-        ctx.stroke();
-
-        ctx.fillStyle = isError ? "#ffd4d4" : "#e8f7da";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(this.banner.text, canvasWidth / 2, by + bh / 2 + 0.5);
-        ctx.restore();
-      }
+      this.renderBanner(ctx, canvasWidth);
     }
   }
 
