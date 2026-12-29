@@ -2,7 +2,7 @@
   "use strict";
 
   const WATER_BY_LEVEL = Object.freeze({
-    1: { tank: 12, pond: 6 },
+    1: { tank: 15, pond: 8 },
     2: { tank: 10, pond: 6 },
     3: { tank: 9, pond: 4 }
   });

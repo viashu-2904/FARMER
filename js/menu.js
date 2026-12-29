@@ -17,8 +17,8 @@
   const LEVELS = Object.freeze([
     {
       level: 1,
-      name: "Season 1: Spring Sowing",
-      description: "Gentle pace to till, plant, and water your first crops."
+      name: "Level 1: Beginner's Farm",
+      description: "Simple open field, plenty of water, and guided tutorial tips."
     },
     {
       level: 2,

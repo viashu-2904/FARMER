@@ -2,7 +2,7 @@
   "use strict";
 
   const BLOCKED_PLOTS_BY_LEVEL = Object.freeze({
-    1: [5],          // 1 rocky plot in Season 1
+    1: [],           // Simple open field for Level 1: Beginner's Farm
     2: [4, 13],      // 2 blocked plots in Season 2
     3: [2, 11, 15]   // 3 blocked plots in Season 3
   });
