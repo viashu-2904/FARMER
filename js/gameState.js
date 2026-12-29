@@ -38,6 +38,7 @@
       this.levelStartScore = 0;
       this.levelTimeRemaining = 60;
       this.levelDuration = options.levelDuration || 60;
+      this.gameOverReason = "";
       this.listeners = new Set();
     }
 
@@ -102,6 +103,7 @@
       this.currentLevel = clamped;
       this.score = 0;
       this.levelStartScore = 0;
+      this.gameOverReason = "";
       this.levelTimeRemaining = this.getDurationForLevel(clamped);
       return this.transitionTo(GAME_STATES.PLAYING);
     }
@@ -132,17 +134,20 @@
       }
       this.currentLevel += 1;
       this.levelStartScore = this.score;
+      this.gameOverReason = "";
       this.levelTimeRemaining = this.getDurationForLevel(this.currentLevel);
       return this.transitionTo(GAME_STATES.PLAYING);
     }
 
-    triggerGameOver() {
+    triggerGameOver(reason = "Time ran out!") {
+      this.gameOverReason = reason;
       return this.transitionTo(GAME_STATES.GAME_OVER);
     }
 
     retryLevel() {
       if (this.currentState !== GAME_STATES.GAME_OVER) return false;
       this.score = this.levelStartScore;
+      this.gameOverReason = "";
       this.levelTimeRemaining = this.getDurationForLevel(this.currentLevel);
       return this.transitionTo(GAME_STATES.PLAYING);
     }
@@ -150,13 +155,16 @@
     restartLevel() {
       if (
         this.currentState !== GAME_STATES.PLAYING &&
-        this.currentState !== GAME_STATES.PAUSED
+        this.currentState !== GAME_STATES.PAUSED &&
+        this.currentState !== GAME_STATES.LEVEL_COMPLETE &&
+        this.currentState !== GAME_STATES.GAME_OVER
       ) {
         return false;
       }
       this.score = this.levelStartScore;
+      this.gameOverReason = "";
       this.levelTimeRemaining = this.getDurationForLevel(this.currentLevel);
-      if (this.currentState === GAME_STATES.PAUSED) {
+      if (this.currentState !== GAME_STATES.PLAYING) {
         return this.transitionTo(GAME_STATES.PLAYING);
       }
       for (const listener of this.listeners) {
@@ -177,7 +185,7 @@
       if (this.currentState !== GAME_STATES.PLAYING) return;
       this.levelTimeRemaining = Math.max(0, this.levelTimeRemaining - dt);
       if (this.levelTimeRemaining <= 0) {
-        this.triggerGameOver();
+        this.triggerGameOver("Time ran out before completing the objective!");
       }
     }
   }

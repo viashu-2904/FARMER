@@ -275,19 +275,52 @@
         "secondary"
       );
     } else if (state === GAME_STATES.LEVEL_COMPLETE) {
+      const cfg = window.getLevelConfig(stateManager.currentLevel);
       const { cardY } = drawOverlayCard(
         "LEVEL COMPLETE!",
-        `Season ${stateManager.currentLevel} Cleared`,
-        [`Total Score: ${stateManager.score}`, "Ready to advance to the next season?"]
+        `${cfg.name} Cleared`,
+        [
+          `Crops Harvested: ${harvestSystem.totalHarvested}`,
+          `Total Score: ${stateManager.score}`
+        ]
       );
-      registerButton("next", centerX - 105, cardY + 184, 210, 44, "Next Level", () => {
+      registerButton("next", centerX - 180, cardY + 184, 114, 42, "Next Level", () => {
         stateManager.nextLevel();
       });
+      registerButton(
+        "restart",
+        centerX - 57,
+        cardY + 184,
+        114,
+        42,
+        "Restart",
+        () => {
+          stateManager.restartLevel();
+        },
+        "secondary"
+      );
+      registerButton(
+        "title",
+        centerX + 66,
+        cardY + 184,
+        114,
+        42,
+        "Main Menu",
+        () => {
+          stateManager.returnToTitle();
+        },
+        "secondary"
+      );
     } else if (state === GAME_STATES.GAME_OVER) {
+      const cfg = window.getLevelConfig(stateManager.currentLevel);
+      const goal = gameRules.getLevelGoal();
       const { cardY } = drawOverlayCard(
-        "GAME OVER",
-        `Season ${stateManager.currentLevel} Ended`,
-        [`Final Score: ${stateManager.score}`, "Try the level again or return to the title screen."]
+        "LEVEL FAILED",
+        cfg.name,
+        [
+          stateManager.gameOverReason || "Objective not reached in time.",
+          `Progress: ${harvestSystem.totalHarvested}/${goal.targetCrops} crops  |  Score: ${stateManager.score}`
+        ]
       );
       registerButton("retry", centerX - 170, cardY + 184, 155, 42, "Retry Level", () => {
         stateManager.retryLevel();
@@ -307,8 +340,11 @@
     } else if (state === GAME_STATES.CAMPAIGN_COMPLETE) {
       const { cardY } = drawOverlayCard(
         "CAMPAIGN COMPLETE!",
-        "All Seasons Harvested",
-        [`Final Score: ${stateManager.score}`, "Congratulations, Master Farmer!"]
+        "All 4 Seasons Harvested",
+        [
+          `Final Campaign Score: ${stateManager.score}`,
+          "Congratulations, Master Farmer!"
+        ]
       );
       registerButton("replay", centerX - 170, cardY + 184, 155, 42, "Play Again", () => {
         stateManager.startNewCampaign();
@@ -349,6 +385,7 @@
       harvestSystem.update(dt);
       plantingSystem.update(dt);
       gameRules.update(dt);
+      gameRules.checkLossConditions(environment, irrigationSystem);
       beginnerTutorial.update();
       changingFields.update(dt);
     }

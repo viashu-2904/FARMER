@@ -155,6 +155,44 @@
       return false;
     }
 
+    /**
+     * Check if the player has run completely out of water and cannot reach the objective.
+     */
+    checkLossConditions(environment, irrigationSystem) {
+      if (this.stateManager.currentState !== window.GAME_STATES.PLAYING) return false;
+      if (!this.waterManager || this.waterManager.currentWater > 0 || this.waterManager.pondReserve > 0) {
+        return false;
+      }
+      if (irrigationSystem && irrigationSystem.flowPulses.length > 0) {
+        return false;
+      }
+
+      const goal = this.getLevelGoal();
+      const viableByCrop = { ...this.harvestSystem.harvestedCounts };
+      let totalViable = this.harvestSystem.totalHarvested;
+
+      for (const plot of environment.plots) {
+        if (!plot.blocked && plot.crop && (plot.crop.isWatered || plot.crop.isMature)) {
+          viableByCrop[plot.crop.cropId] = (viableByCrop[plot.crop.cropId] || 0) + 1;
+          totalViable += 1;
+        }
+      }
+
+      const canStillWin = goal.requiredByCrop
+        ? Object.entries(goal.requiredByCrop).every(
+            ([id, needed]) => (viableByCrop[id] || 0) >= needed
+          )
+        : totalViable >= goal.targetCrops;
+
+      if (!canStillWin) {
+        this.stateManager.triggerGameOver(
+          "Out of water! Not enough watered crops to complete the objective."
+        );
+        return true;
+      }
+      return false;
+    }
+
     update(dt) {
       if (this.banner) {
         this.banner.age += dt;
