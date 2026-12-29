@@ -23,7 +23,13 @@
   const playerControls = new window.PlayerControls(environment);
   const cropSelector = new window.CropSelector();
   const waterManager = new window.WaterManager();
-  const plantingSystem = new window.PlantingSystem(environment, cropSelector, waterManager);
+  const irrigationSystem = new window.IrrigationSystem(environment, waterManager);
+  const plantingSystem = new window.PlantingSystem(
+    environment,
+    cropSelector,
+    waterManager,
+    irrigationSystem
+  );
 
   playerControls.onPlotSelect = (plot) => {
     plantingSystem.plantOnPlot(plot);
@@ -34,12 +40,14 @@
       mainMenu.reset();
       playerControls.reset();
       waterManager.setupLevel(1);
+      irrigationSystem.reset();
       plantingSystem.setupLevel(1);
     } else if (nextState === GAME_STATES.PLAYING) {
       playerControls.clearHover();
       if (prevState !== GAME_STATES.PAUSED) {
         playerControls.clearSelection();
         waterManager.setupLevel(stateManager.currentLevel);
+        irrigationSystem.reset();
         plantingSystem.setupLevel(stateManager.currentLevel);
       }
     } else {
@@ -287,6 +295,7 @@
       playerControls.update(dt);
       cropSelector.update(dt);
       waterManager.update(dt);
+      irrigationSystem.update(dt);
       plantingSystem.update(dt);
     }
     stateManager.update(dt);
@@ -300,6 +309,7 @@
     environment.render(ctx);
 
     if (stateManager.currentState === GAME_STATES.PLAYING) {
+      irrigationSystem.render(ctx);
       plantingSystem.render(ctx);
       playerControls.render(ctx);
       cropSelector.render(ctx, GAME_WIDTH, GAME_HEIGHT, registerButton);
@@ -439,6 +449,7 @@
       playerControls,
       cropSelector,
       waterManager,
+      irrigationSystem,
       plantingSystem
     };
 

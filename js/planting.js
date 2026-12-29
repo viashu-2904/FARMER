@@ -8,10 +8,11 @@
   });
 
   class PlantingSystem {
-    constructor(environment, cropSelector, waterManager = null) {
+    constructor(environment, cropSelector, waterManager = null, irrigationSystem = null) {
       this.environment = environment;
       this.cropSelector = cropSelector;
       this.waterManager = waterManager;
+      this.irrigationSystem = irrigationSystem;
       this.time = 0;
       this.feedbacks = [];
       this.plotFlashes = new Map();
@@ -43,6 +44,27 @@
     }
 
     plantOnPlot(plot) {
+      // If plot already has a crop, attempt to irrigate it if it still needs water
+      if (plot && !plot.blocked && plot.crop) {
+        if (this.irrigationSystem) {
+          const res = this.irrigationSystem.irrigatePlot(plot, (updatedPlot, cropInfo) => {
+            this.addFeedback(
+              updatedPlot,
+              `Watered ${cropInfo.name} (${updatedPlot.crop.waterCount}/${cropInfo.waterRequired}💧)`,
+              "#7fd4ff"
+            );
+          });
+          if (!res.ok) {
+            this.addFeedback(plot, res.reason, "#ff7b7b");
+            this.plotFlashes.set(plot.id, { color: "#ff5c5c", age: 0, duration: 0.35 });
+            return false;
+          }
+          this.addFeedback(plot, "Irrigating...", "#7fd4ff");
+          this.plotFlashes.set(plot.id, { color: "#3eb8eb", age: 0, duration: 0.35 });
+          return true;
+        }
+      }
+
       const check = this.canPlantOn(plot);
       if (!check.ok) {
         if (plot) {
@@ -53,25 +75,44 @@
       }
 
       const crop = this.cropSelector.getSelectedCrop();
-      if (this.waterManager && !this.waterManager.consume(crop.waterRequired)) {
-        this.addFeedback(plot, `Need 💧x${crop.waterRequired}! Low Water`, "#ff7b7b");
-        this.plotFlashes.set(plot.id, { color: "#ff5c5c", age: 0, duration: 0.4 });
-        return false;
-      }
-
-      plot.soilState = "moist";
       plot.crop = {
         cropId: crop.id,
         growthProgress: 0.1,
-        waterCount: crop.waterRequired,
+        waterCount: 0,
+        isWatered: false,
         isMature: false
       };
 
-      this.addFeedback(
-        plot,
-        `Planted ${crop.name}! (-${crop.waterRequired}💧)`,
-        "#b5f57a"
-      );
+      if (this.irrigationSystem) {
+        const res = this.irrigationSystem.irrigatePlot(plot, (updatedPlot, cropInfo) => {
+          this.addFeedback(
+            updatedPlot,
+            `${cropInfo.name} watered (${updatedPlot.crop.waterCount}/${cropInfo.waterRequired}💧)`,
+            "#7fd4ff"
+          );
+        });
+        if (!res.ok) {
+          this.addFeedback(plot, `Planted ${crop.name} (Needs 💧)`, "#ffd166");
+        } else {
+          this.addFeedback(plot, `Planted ${crop.name}! (-1💧)`, "#b5f57a");
+        }
+      } else {
+        if (this.waterManager && !this.waterManager.consume(crop.waterRequired)) {
+          plot.crop = null;
+          this.addFeedback(plot, `Need 💧x${crop.waterRequired}! Low Water`, "#ff7b7b");
+          this.plotFlashes.set(plot.id, { color: "#ff5c5c", age: 0, duration: 0.4 });
+          return false;
+        }
+        plot.soilState = "moist";
+        plot.crop.waterCount = crop.waterRequired;
+        plot.crop.isWatered = true;
+        this.addFeedback(
+          plot,
+          `Planted ${crop.name}! (-${crop.waterRequired}💧)`,
+          "#b5f57a"
+        );
+      }
+
       this.plotFlashes.set(plot.id, { color: "#9be564", age: 0, duration: 0.35 });
       return true;
     }
@@ -200,6 +241,19 @@
       ctx.fillStyle = "#e8f3df";
       ctx.font = "10px system-ui, sans-serif";
       ctx.fillText(cropInfo.name, plot.x + 9, plot.y + 15);
+
+      // Water status indicator at top-right of plot
+      const waterBadge = `${plot.crop.waterCount}/${cropInfo.waterRequired}💧`;
+      ctx.fillStyle = plot.crop.isWatered
+        ? "rgba(35, 102, 138, 0.85)"
+        : "rgba(92, 58, 22, 0.85)";
+      ctx.beginPath();
+      ctx.roundRect(plot.x + plot.width - 36, plot.y + 5, 31, 15, 4);
+      ctx.fill();
+
+      ctx.fillStyle = plot.crop.isWatered ? "#b8f1ff" : "#ffd166";
+      ctx.font = "9px system-ui, sans-serif";
+      ctx.fillText(waterBadge, plot.x + plot.width - 33, plot.y + 15);
     }
   }
 
