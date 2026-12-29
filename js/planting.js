@@ -71,19 +71,27 @@
           return false;
         }
         if (this.irrigationSystem) {
-          const res = this.irrigationSystem.irrigatePlot(plot, (updatedPlot, cropInfo) => {
-            this.addFeedback(
-              updatedPlot,
-              `Watered ${cropInfo.name} (${updatedPlot.crop.waterCount}/${cropInfo.waterRequired}💧)`,
-              "#7fd4ff"
-            );
-          });
+          const res = this.irrigationSystem.irrigateWithPattern(
+            plot,
+            this.irrigationSystem.selectedPatternId,
+            (updatedPlot, cropInfo) => {
+              this.addFeedback(
+                updatedPlot,
+                `Watered ${cropInfo.name} (${updatedPlot.crop.waterCount}/${cropInfo.waterRequired}💧)`,
+                "#7fd4ff"
+              );
+            }
+          );
           if (!res.ok) {
             this.addFeedback(plot, res.reason, "#ff7b7b");
             this.plotFlashes.set(plot.id, { color: "#ff5c5c", age: 0, duration: 0.35 });
             return false;
           }
-          this.addFeedback(plot, "Irrigating...", "#7fd4ff");
+          this.addFeedback(
+            plot,
+            `${res.patternName} (-${res.cost}💧, ${res.count} plot${res.count > 1 ? "s" : ""})`,
+            "#7fd4ff"
+          );
           this.plotFlashes.set(plot.id, { color: "#3eb8eb", age: 0, duration: 0.35 });
           return true;
         }

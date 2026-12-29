@@ -20,10 +20,14 @@
     levelDuration: 90
   });
   const mainMenu = new window.MainMenu(stateManager);
-  const playerControls = new window.PlayerControls(environment);
   const cropSelector = new window.CropSelector();
   const waterManager = new window.WaterManager();
   const irrigationSystem = new window.IrrigationSystem(environment, waterManager);
+  const playerControls = new window.PlayerControls(
+    environment,
+    irrigationSystem,
+    cropSelector
+  );
   const growthSystem = new window.CropGrowthSystem(environment);
   const harvestSystem = new window.HarvestSystem(stateManager);
   const gameRules = new window.GameRules({
@@ -354,7 +358,9 @@
       irrigationSystem.render(ctx);
       plantingSystem.render(ctx);
       harvestSystem.render(ctx);
+      irrigationSystem.renderCoveragePreview(ctx, playerControls.hoveredPlot);
       playerControls.render(ctx);
+      irrigationSystem.renderPatternSelector(ctx, GAME_HEIGHT, registerButton);
       cropSelector.render(ctx, GAME_WIDTH, GAME_HEIGHT, registerButton);
       gameHud.render(ctx, GAME_WIDTH, uiState.fps, registerButton);
       beginnerTutorial.render(ctx, registerButton);
@@ -401,6 +407,10 @@
     }
 
     if (state === GAME_STATES.PLAYING && cropSelector.selectByHotkey(key)) {
+      return;
+    }
+
+    if (state === GAME_STATES.PLAYING && irrigationSystem.selectByHotkey(key)) {
       return;
     }
 

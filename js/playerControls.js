@@ -2,8 +2,10 @@
   "use strict";
 
   class PlayerControls {
-    constructor(environment) {
+    constructor(environment, irrigationSystem = null, cropSelector = null) {
       this.environment = environment;
+      this.irrigationSystem = irrigationSystem;
+      this.cropSelector = cropSelector;
       this.pointerX = 0;
       this.pointerY = 0;
       this.isPointerInside = false;
@@ -186,7 +188,21 @@
         const stage = plot.crop.stage || "planted";
         statusLabel = `${cropName} · ${stage} ${pct}%`;
       }
-      const text = `Plot R${plot.row + 1}·C${plot.col + 1} (${statusLabel})`;
+      let costHint = "";
+      if (!plot.blocked && this.irrigationSystem) {
+        if (plot.crop && plot.crop.stage !== "harvestable" && !plot.crop.isMature) {
+          const prev = this.irrigationSystem.previewIrrigation(plot);
+          if (prev.predictedCost > 0) {
+            costHint = prev.canAfford
+              ? ` | Irrigate: -${prev.predictedCost}💧 (${prev.affectedPlots.length})`
+              : ` | Need ${prev.predictedCost}💧!`;
+          }
+        } else if (!plot.crop && this.cropSelector) {
+          const plantCost = plot.irrigationCost || 1;
+          costHint = ` | Plant: -${plantCost}💧`;
+        }
+      }
+      const text = `Plot R${plot.row + 1}·C${plot.col + 1} (${statusLabel})${costHint}`;
       ctx.font = "12px system-ui, sans-serif";
       const textW = ctx.measureText(text).width;
       const boxW = textW + 18;
