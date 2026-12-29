@@ -77,8 +77,20 @@
       return true;
     }
 
+    setLevelDuration(seconds) {
+      this.levelDuration = Math.max(10, Number(seconds) || 90);
+      if (this.currentState === GAME_STATES.TITLE) {
+        this.levelTimeRemaining = this.levelDuration;
+      }
+    }
+
     startNewCampaign() {
-      this.currentLevel = 1;
+      return this.startAtLevel(1);
+    }
+
+    startAtLevel(level) {
+      const clamped = Math.min(Math.max(1, Number(level) || 1), this.maxLevels);
+      this.currentLevel = clamped;
       this.score = 0;
       this.levelTimeRemaining = this.levelDuration;
       return this.transitionTo(GAME_STATES.PLAYING);

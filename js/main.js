@@ -19,6 +19,13 @@
     maxLevels: 3,
     levelDuration: 90
   });
+  const mainMenu = new window.MainMenu(stateManager);
+
+  stateManager.onChange((nextState) => {
+    if (nextState === GAME_STATES.TITLE) {
+      mainMenu.reset();
+    }
+  });
 
   const uiState = {
     lastTimestamp: 0,
@@ -149,7 +156,8 @@
     ctx.fillStyle = "#b8d8a3";
     ctx.font = "13px system-ui, sans-serif";
     const timeLeft = Math.ceil(stateManager.levelTimeRemaining);
-    ctx.fillText(`Time: ${timeLeft}s   |   ${uiState.fps} FPS   |   P / Esc: Pause`, 30, 54);
+    const fpsSegment = mainMenu.settings.showFps ? `   |   ${uiState.fps} FPS` : "";
+    ctx.fillText(`Time: ${timeLeft}s${fpsSegment}   |   P / Esc: Pause`, 30, 54);
 
     registerButton("pause", GAME_WIDTH - 116, 16, 96, 36, "Pause", () => {
       stateManager.pauseGame();
@@ -161,17 +169,7 @@
     const centerX = GAME_WIDTH / 2;
 
     if (state === GAME_STATES.TITLE) {
-      const { cardY } = drawOverlayCard(
-        "HARVEST VALLEY",
-        "Phase 03: Game State Management",
-        [
-          "Tend your plots, manage water, and complete all 3 seasons.",
-          "Press Enter or click below to begin."
-        ]
-      );
-      registerButton("start", centerX - 100, cardY + 184, 200, 44, "Start Game", () => {
-        stateManager.startNewCampaign();
-      });
+      mainMenu.render(ctx, GAME_WIDTH, GAME_HEIGHT, registerButton);
     } else if (state === GAME_STATES.PAUSED) {
       const { cardY } = drawOverlayCard(
         "GAME PAUSED",
@@ -287,13 +285,19 @@
         stateManager.pauseGame();
       } else if (state === GAME_STATES.PAUSED) {
         stateManager.resumeGame();
+      } else if (
+        key === "escape" &&
+        state === GAME_STATES.TITLE &&
+        mainMenu.activeScreen !== window.MENU_SCREENS.MAIN
+      ) {
+        mainMenu.reset();
       }
       return;
     }
 
     if (key === "enter" || key === " ") {
       event.preventDefault();
-      if (state === GAME_STATES.TITLE) {
+      if (state === GAME_STATES.TITLE && mainMenu.activeScreen === window.MENU_SCREENS.MAIN) {
         stateManager.startNewCampaign();
       } else if (state === GAME_STATES.PAUSED) {
         stateManager.resumeGame();
@@ -354,7 +358,8 @@
 
     window.game = {
       stateManager,
-      environment
+      environment,
+      mainMenu
     };
 
     requestAnimationFrame(gameLoop);
