@@ -51,20 +51,28 @@
         p.blocked = false;
       }
 
-      // Deterministically pick blocked plots from empty plots based on patternIndex
-      const step = Math.max(1, Math.floor(emptyPlots.length / pattern.blockedCount));
+      // Guarantee enough usable plots remain to complete the level objective
+      const goalTarget = this.gameRules ? this.gameRules.getLevelGoal(2).targetCrops : 5;
+      const plantedCount = this.environment.plots.length - emptyPlots.length;
+      const maxBlockable = Math.max(
+        0,
+        this.environment.plots.length - Math.max(goalTarget, plantedCount)
+      );
+      const targetBlocked = Math.min(pattern.blockedCount, emptyPlots.length, maxBlockable);
+
+      const step = Math.max(1, Math.floor(emptyPlots.length / Math.max(1, targetBlocked)));
       let placed = 0;
-      for (
-        let i = (this.patternIndex * 2) % Math.max(1, emptyPlots.length);
-        placed < pattern.blockedCount && placed < emptyPlots.length;
-        i = (i + step) % emptyPlots.length
-      ) {
-        if (!emptyPlots[i].blocked) {
-          emptyPlots[i].blocked = true;
+      let idx = (this.patternIndex * 2) % Math.max(1, emptyPlots.length);
+      let attempts = 0;
+      while (placed < targetBlocked && attempts < emptyPlots.length * 2) {
+        if (!emptyPlots[idx].blocked) {
+          emptyPlots[idx].blocked = true;
           placed++;
+          idx = (idx + step) % emptyPlots.length;
         } else {
-          i++;
+          idx = (idx + 1) % emptyPlots.length;
         }
+        attempts++;
       }
 
       if (this.gameRules) {
