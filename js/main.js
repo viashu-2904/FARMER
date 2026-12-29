@@ -22,13 +22,23 @@
   const mainMenu = new window.MainMenu(stateManager);
   const playerControls = new window.PlayerControls(environment);
   const cropSelector = new window.CropSelector();
+  const plantingSystem = new window.PlantingSystem(environment, cropSelector);
 
-  stateManager.onChange((nextState) => {
+  playerControls.onPlotSelect = (plot) => {
+    plantingSystem.plantOnPlot(plot);
+  };
+
+  stateManager.onChange((nextState, prevState) => {
     if (nextState === GAME_STATES.TITLE) {
       mainMenu.reset();
       playerControls.reset();
+      plantingSystem.setupLevel(1);
     } else if (nextState === GAME_STATES.PLAYING) {
       playerControls.clearHover();
+      if (prevState !== GAME_STATES.PAUSED) {
+        playerControls.clearSelection();
+        plantingSystem.setupLevel(stateManager.currentLevel);
+      }
     } else {
       playerControls.clearHover();
     }
@@ -273,6 +283,7 @@
     if (stateManager.currentState === GAME_STATES.PLAYING) {
       playerControls.update(dt);
       cropSelector.update(dt);
+      plantingSystem.update(dt);
     }
     stateManager.update(dt);
   }
@@ -285,6 +296,7 @@
     environment.render(ctx);
 
     if (stateManager.currentState === GAME_STATES.PLAYING) {
+      plantingSystem.render(ctx);
       playerControls.render(ctx);
       cropSelector.render(ctx, GAME_WIDTH, GAME_HEIGHT, registerButton);
       renderPlayingHud();
@@ -404,7 +416,8 @@
       environment,
       mainMenu,
       playerControls,
-      cropSelector
+      cropSelector,
+      plantingSystem
     };
 
     requestAnimationFrame(gameLoop);

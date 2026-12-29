@@ -1,0 +1,195 @@
+(() => {
+  "use strict";
+
+  const BLOCKED_PLOTS_BY_LEVEL = Object.freeze({
+    1: [5],          // 1 rocky plot in Season 1
+    2: [4, 13],      // 2 blocked plots in Season 2
+    3: [2, 11, 15]   // 3 blocked plots in Season 3
+  });
+
+  class PlantingSystem {
+    constructor(environment, cropSelector) {
+      this.environment = environment;
+      this.cropSelector = cropSelector;
+      this.time = 0;
+      this.feedbacks = [];
+      this.plotFlashes = new Map();
+      this.setupLevel(1);
+    }
+
+    setupLevel(level = 1) {
+      const blockedIndices = BLOCKED_PLOTS_BY_LEVEL[level] || [];
+      this.feedbacks = [];
+      this.plotFlashes.clear();
+
+      this.environment.plots.forEach((plot, idx) => {
+        plot.crop = null;
+        plot.blocked = blockedIndices.includes(idx);
+      });
+    }
+
+    canPlantOn(plot) {
+      if (!plot) return { ok: false, reason: "No plot selected" };
+      if (plot.blocked) return { ok: false, reason: "Plot is blocked!" };
+      if (plot.crop) {
+        const existing = window.CROP_TYPES[plot.crop.cropId];
+        return {
+          ok: false,
+          reason: `Occupied by ${existing ? existing.name : "a crop"}!`
+        };
+      }
+      return { ok: true, reason: "" };
+    }
+
+    plantOnPlot(plot) {
+      const check = this.canPlantOn(plot);
+      if (!check.ok) {
+        if (plot) {
+          this.addFeedback(plot, check.reason, "#ff7b7b");
+          this.plotFlashes.set(plot.id, { color: "#ff5c5c", age: 0, duration: 0.35 });
+        }
+        return false;
+      }
+
+      const crop = this.cropSelector.getSelectedCrop();
+      plot.crop = {
+        cropId: crop.id,
+        growthProgress: 0.1,
+        waterCount: 0,
+        isMature: false
+      };
+
+      this.addFeedback(plot, `Planted ${crop.name}!`, "#b5f57a");
+      this.plotFlashes.set(plot.id, { color: "#9be564", age: 0, duration: 0.35 });
+      return true;
+    }
+
+    addFeedback(plot, text, color = "#ffffff") {
+      this.feedbacks.push({
+        x: plot.x + plot.width / 2,
+        y: plot.y + 8,
+        text,
+        color,
+        age: 0,
+        duration: 1.15
+      });
+    }
+
+    update(dt) {
+      this.time += dt;
+
+      for (let i = this.feedbacks.length - 1; i >= 0; i--) {
+        const fb = this.feedbacks[i];
+        fb.age += dt;
+        fb.y -= 22 * dt;
+        if (fb.age >= fb.duration) {
+          this.feedbacks.splice(i, 1);
+        }
+      }
+
+      for (const [plotId, flash] of this.plotFlashes.entries()) {
+        flash.age += dt;
+        if (flash.age >= flash.duration) {
+          this.plotFlashes.delete(plotId);
+        }
+      }
+    }
+
+    render(ctx) {
+      for (const plot of this.environment.plots) {
+        if (plot.blocked) {
+          this.#drawBlockedObstacle(ctx, plot);
+        } else if (plot.crop) {
+          this.#drawPlantedCrop(ctx, plot);
+        }
+
+        const flash = this.plotFlashes.get(plot.id);
+        if (flash) {
+          const alpha = 1 - flash.age / flash.duration;
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.strokeStyle = flash.color;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.roundRect(plot.x - 1, plot.y - 1, plot.width + 2, plot.height + 2, 6);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Floating action feedback labels
+      ctx.save();
+      ctx.font = "bold 13px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      for (const fb of this.feedbacks) {
+        const alpha = Math.max(0, 1 - fb.age / fb.duration);
+        ctx.globalAlpha = alpha;
+
+        const textW = ctx.measureText(fb.text).width;
+        ctx.fillStyle = "rgba(18, 25, 16, 0.84)";
+        ctx.beginPath();
+        ctx.roundRect(fb.x - textW / 2 - 8, fb.y - 14, textW + 16, 20, 5);
+        ctx.fill();
+
+        ctx.fillStyle = fb.color;
+        ctx.fillText(fb.text, fb.x, fb.y);
+      }
+      ctx.restore();
+    }
+
+    #drawBlockedObstacle(ctx, plot) {
+      const cx = plot.x + plot.width / 2;
+      const cy = plot.y + plot.height / 2 + 4;
+
+      // Subtle dark overlay
+      ctx.fillStyle = "rgba(30, 26, 22, 0.35)";
+      ctx.beginPath();
+      ctx.roundRect(plot.x + 2, plot.y + 2, plot.width - 4, plot.height - 4, 4);
+      ctx.fill();
+
+      // Stylized boulder
+      ctx.fillStyle = "#7a7d80";
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 20, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#989c9e";
+      ctx.beginPath();
+      ctx.ellipse(cx - 4, cy - 3, 12, 7, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#4d5052";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 20, 13, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    #drawPlantedCrop(ctx, plot) {
+      const cropInfo = window.CROP_TYPES[plot.crop.cropId];
+      if (!cropInfo) return;
+
+      window.drawCropVisual(
+        ctx,
+        plot.crop.cropId,
+        plot.x + plot.width / 2,
+        plot.y + plot.height - 14,
+        1.0,
+        plot.crop.growthProgress,
+        this.time
+      );
+
+      // Small crop badge at top-left of plot
+      ctx.fillStyle = "rgba(20, 29, 17, 0.72)";
+      ctx.beginPath();
+      ctx.roundRect(plot.x + 5, plot.y + 5, 48, 15, 4);
+      ctx.fill();
+
+      ctx.fillStyle = "#e8f3df";
+      ctx.font = "10px system-ui, sans-serif";
+      ctx.fillText(cropInfo.name, plot.x + 9, plot.y + 15);
+    }
+  }
+
+  window.PlantingSystem = PlantingSystem;
+})();

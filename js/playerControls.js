@@ -177,8 +177,13 @@
     }
 
     #renderPlotTooltip(ctx, plot) {
-      const soilLabel = plot.soilState === "moist" ? "Moist Soil" : "Tilled Soil";
-      const text = `Plot R${plot.row + 1}·C${plot.col + 1} (${soilLabel})`;
+      let statusLabel = plot.soilState === "moist" ? "Moist Soil" : "Tilled Soil";
+      if (plot.blocked) {
+        statusLabel = "Blocked";
+      } else if (plot.crop && window.CROP_TYPES && window.CROP_TYPES[plot.crop.cropId]) {
+        statusLabel = window.CROP_TYPES[plot.crop.cropId].name;
+      }
+      const text = `Plot R${plot.row + 1}·C${plot.col + 1} (${statusLabel})`;
       ctx.font = "12px system-ui, sans-serif";
       const textW = ctx.measureText(text).width;
       const boxW = textW + 18;
