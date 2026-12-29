@@ -85,6 +85,7 @@
   };
 
   stateManager.onChange((nextState, prevState) => {
+    uiState.screenFadeAlpha = 0.55;
     if (nextState === GAME_STATES.TITLE) {
       mainMenu.reset();
       playerControls.reset();
@@ -125,6 +126,9 @@
     lastTimestamp: 0,
     fps: 0,
     hoveredButtonId: null,
+    pressedButtonId: null,
+    buttonHoverAnim: {},
+    screenFadeAlpha: 0.65,
     buttons: []
   };
 
@@ -163,6 +167,18 @@
     for (const btn of uiState.buttons) {
       if (btn.variant === "silent") continue;
       const isHovered = uiState.hoveredButtonId === btn.id;
+      const isPressed = uiState.pressedButtonId === btn.id;
+      const hoverT = uiState.buttonHoverAnim[btn.id] || 0;
+      const scale = isPressed ? 0.96 : 1 + hoverT * 0.045;
+
+      const cx = btn.x + btn.width / 2;
+      const cy = btn.y + btn.height / 2;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(scale, scale);
+      ctx.translate(-cx, -cy);
+
       const fill =
         btn.variant === "secondary"
           ? isHovered
@@ -171,6 +187,13 @@
           : isHovered
             ? "#6eb849"
             : "#579e37";
+
+      if (hoverT > 0.05) {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
+        ctx.beginPath();
+        ctx.roundRect(btn.x, btn.y + 3, btn.width, btn.height, 8);
+        ctx.fill();
+      }
 
       ctx.fillStyle = fill;
       ctx.beginPath();
@@ -187,7 +210,8 @@
       ctx.font = "bold 15px system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(btn.label, btn.x + btn.width / 2, btn.y + btn.height / 2 + 1);
+      ctx.fillText(btn.label, cx, cy + 1);
+      ctx.restore();
     }
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
@@ -390,6 +414,16 @@
       uiState.fps = Math.round(1 / dt);
     }
 
+    if (uiState.screenFadeAlpha > 0) {
+      uiState.screenFadeAlpha = Math.max(0, uiState.screenFadeAlpha - dt * 2.2);
+    }
+
+    for (const btn of uiState.buttons) {
+      const target = uiState.hoveredButtonId === btn.id ? 1 : 0;
+      const current = uiState.buttonHoverAnim[btn.id] || 0;
+      uiState.buttonHoverAnim[btn.id] = current + (target - current) * Math.min(1, dt * 14);
+    }
+
     if (stateManager.currentState !== GAME_STATES.PAUSED) {
       environment.update(dt);
     }
@@ -437,6 +471,11 @@
     }
 
     drawButtons();
+
+    if (uiState.screenFadeAlpha > 0) {
+      ctx.fillStyle = `rgba(14, 20, 12, ${uiState.screenFadeAlpha})`;
+      ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+    }
   }
 
   function handleKeyDown(event) {
@@ -529,8 +568,21 @@
     canvas.style.cursor = hit || hoveredPlot ? "pointer" : "default";
   }
 
+  function handleMouseDown(event) {
+    const { x, y } = getCanvasCoords(event);
+    const hit = uiState.buttons.find(
+      (b) => x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + b.height
+    );
+    uiState.pressedButtonId = hit ? hit.id : null;
+  }
+
+  function handleMouseUp() {
+    uiState.pressedButtonId = null;
+  }
+
   function handleMouseLeave() {
     uiState.hoveredButtonId = null;
+    uiState.pressedButtonId = null;
     playerControls.handleMouseLeave();
     canvas.style.cursor = "default";
   }
@@ -598,6 +650,8 @@
     window.addEventListener("resize", configureCanvas);
     window.addEventListener("keydown", handleKeyDown);
     canvas.addEventListener("mousemove", handleMouseMove);
+    canvas.addEventListener("mousedown", handleMouseDown);
+    window.addEventListener("mouseup", handleMouseUp);
     canvas.addEventListener("mouseleave", handleMouseLeave);
     canvas.addEventListener("click", handleClick);
 

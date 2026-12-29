@@ -116,6 +116,8 @@
       plot.crop = {
         cropId: crop.id,
         growthProgress: 0.08,
+        visualProgress: 0.02,
+        popScale: 1.25,
         stage: "planted",
         waterCount: 0,
         isWatered: false,
@@ -169,6 +171,21 @@
 
     update(dt) {
       this.time += dt;
+
+      for (const plot of this.environment.plots) {
+        if (!plot.crop) continue;
+        const c = plot.crop;
+        if (typeof c.visualProgress !== "number") c.visualProgress = c.growthProgress;
+        c.visualProgress += (c.growthProgress - c.visualProgress) * Math.min(1, dt * 8);
+
+        if (c.lastStage && c.lastStage !== c.stage) {
+          c.popScale = 1.22;
+        }
+        c.lastStage = c.stage;
+
+        if (typeof c.popScale !== "number") c.popScale = 1;
+        c.popScale += (1 - c.popScale) * Math.min(1, dt * 10);
+      }
 
       for (let i = this.feedbacks.length - 1; i >= 0; i--) {
         const fb = this.feedbacks[i];
@@ -277,13 +294,19 @@
       const cropInfo = window.CROP_TYPES[plot.crop.cropId];
       if (!cropInfo) return;
 
+      const visualProg =
+        typeof plot.crop.visualProgress === "number"
+          ? plot.crop.visualProgress
+          : plot.crop.growthProgress;
+      const popScale = plot.crop.popScale || 1;
+
       window.drawCropVisual(
         ctx,
         plot.crop.cropId,
         plot.x + plot.width / 2,
         plot.y + plot.height - 14,
-        1.0,
-        plot.crop.growthProgress,
+        popScale,
+        visualProg,
         this.time
       );
 

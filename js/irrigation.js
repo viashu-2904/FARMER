@@ -36,6 +36,7 @@
       this.time = 0;
       this.activeChannels = new Map(); // plotId -> { waypoints, activeUntil }
       this.flowPulses = []; // { plot, waypoints, progress, duration, onArrive }
+      this.splashEffects = []; // { x, y, age, duration }
     }
 
     setupLevel(level = 1) {
@@ -46,6 +47,7 @@
     reset() {
       this.activeChannels.clear();
       this.flowPulses = [];
+      this.splashEffects = [];
     }
 
     getSelectedPattern() {
@@ -216,6 +218,12 @@
             );
             plot.crop.isWatered = plot.crop.waterCount >= cropInfo.waterRequired;
             plot.soilState = "moist";
+            this.splashEffects.push({
+              x: plot.x + plot.width / 2,
+              y: plot.y + plot.height / 2,
+              age: 0,
+              duration: 0.45
+            });
             if (typeof onComplete === "function") {
               onComplete(plot, cropInfo);
             }
@@ -237,6 +245,13 @@
       for (const [plotId, channel] of this.activeChannels.entries()) {
         if (this.time > channel.activeUntil) {
           this.activeChannels.delete(plotId);
+        }
+      }
+
+      for (let i = this.splashEffects.length - 1; i >= 0; i--) {
+        this.splashEffects[i].age += dt;
+        if (this.splashEffects[i].age >= this.splashEffects[i].duration) {
+          this.splashEffects.splice(i, 1);
         }
       }
 
@@ -292,6 +307,20 @@
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(pos.x, pos.y, 8, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Water arrival splash rings
+      for (const sp of this.splashEffects) {
+        const t = sp.age / sp.duration;
+        const radius = 8 + t * 24;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - t);
+        ctx.strokeStyle = "#9ce8ff";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, radius, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
