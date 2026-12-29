@@ -8,9 +8,10 @@
   });
 
   class PlantingSystem {
-    constructor(environment, cropSelector) {
+    constructor(environment, cropSelector, waterManager = null) {
       this.environment = environment;
       this.cropSelector = cropSelector;
+      this.waterManager = waterManager;
       this.time = 0;
       this.feedbacks = [];
       this.plotFlashes = new Map();
@@ -52,14 +53,25 @@
       }
 
       const crop = this.cropSelector.getSelectedCrop();
+      if (this.waterManager && !this.waterManager.consume(crop.waterRequired)) {
+        this.addFeedback(plot, `Need 💧x${crop.waterRequired}! Low Water`, "#ff7b7b");
+        this.plotFlashes.set(plot.id, { color: "#ff5c5c", age: 0, duration: 0.4 });
+        return false;
+      }
+
+      plot.soilState = "moist";
       plot.crop = {
         cropId: crop.id,
         growthProgress: 0.1,
-        waterCount: 0,
+        waterCount: crop.waterRequired,
         isMature: false
       };
 
-      this.addFeedback(plot, `Planted ${crop.name}!`, "#b5f57a");
+      this.addFeedback(
+        plot,
+        `Planted ${crop.name}! (-${crop.waterRequired}💧)`,
+        "#b5f57a"
+      );
       this.plotFlashes.set(plot.id, { color: "#9be564", age: 0, duration: 0.35 });
       return true;
     }

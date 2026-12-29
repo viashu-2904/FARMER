@@ -22,7 +22,8 @@
   const mainMenu = new window.MainMenu(stateManager);
   const playerControls = new window.PlayerControls(environment);
   const cropSelector = new window.CropSelector();
-  const plantingSystem = new window.PlantingSystem(environment, cropSelector);
+  const waterManager = new window.WaterManager();
+  const plantingSystem = new window.PlantingSystem(environment, cropSelector, waterManager);
 
   playerControls.onPlotSelect = (plot) => {
     plantingSystem.plantOnPlot(plot);
@@ -32,11 +33,13 @@
     if (nextState === GAME_STATES.TITLE) {
       mainMenu.reset();
       playerControls.reset();
+      waterManager.setupLevel(1);
       plantingSystem.setupLevel(1);
     } else if (nextState === GAME_STATES.PLAYING) {
       playerControls.clearHover();
       if (prevState !== GAME_STATES.PAUSED) {
         playerControls.clearSelection();
+        waterManager.setupLevel(stateManager.currentLevel);
         plantingSystem.setupLevel(stateManager.currentLevel);
       }
     } else {
@@ -283,6 +286,7 @@
     if (stateManager.currentState === GAME_STATES.PLAYING) {
       playerControls.update(dt);
       cropSelector.update(dt);
+      waterManager.update(dt);
       plantingSystem.update(dt);
     }
     stateManager.update(dt);
@@ -299,6 +303,7 @@
       plantingSystem.render(ctx);
       playerControls.render(ctx);
       cropSelector.render(ctx, GAME_WIDTH, GAME_HEIGHT, registerButton);
+      waterManager.renderHud(ctx, cropSelector.getSelectedCrop());
       renderPlayingHud();
     } else {
       renderStateOverlay();
@@ -380,6 +385,22 @@
     }
 
     if (stateManager.currentState === GAME_STATES.PLAYING) {
+      // Check if player clicked the farm pond to refill water
+      const pondDx = (x - 835) / 88;
+      const pondDy = (y - 345) / 76;
+      if (pondDx * pondDx + pondDy * pondDy <= 1) {
+        const added = waterManager.refillFromPond(3);
+        const pondAnchor = { x: 795, y: 290, width: 80, height: 20 };
+        if (added > 0) {
+          plantingSystem.addFeedback(pondAnchor, `+${added} Water!`, "#7fd4ff");
+        } else if (waterManager.pondReserve <= 0) {
+          plantingSystem.addFeedback(pondAnchor, "Pond is empty!", "#ff7b7b");
+        } else {
+          plantingSystem.addFeedback(pondAnchor, "Water tank full!", "#dce7d4");
+        }
+        return;
+      }
+
       playerControls.handleClick(x, y, false);
     }
   }
@@ -417,6 +438,7 @@
       mainMenu,
       playerControls,
       cropSelector,
+      waterManager,
       plantingSystem
     };
 
