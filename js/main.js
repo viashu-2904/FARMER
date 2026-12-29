@@ -21,6 +21,7 @@
   });
   const mainMenu = new window.MainMenu(stateManager);
   const playerControls = new window.PlayerControls(environment);
+  const cropSelector = new window.CropSelector();
 
   stateManager.onChange((nextState) => {
     if (nextState === GAME_STATES.TITLE) {
@@ -73,6 +74,7 @@
 
   function drawButtons() {
     for (const btn of uiState.buttons) {
+      if (btn.variant === "silent") continue;
       const isHovered = uiState.hoveredButtonId === btn.id;
       const fill =
         btn.variant === "secondary"
@@ -270,6 +272,7 @@
     }
     if (stateManager.currentState === GAME_STATES.PLAYING) {
       playerControls.update(dt);
+      cropSelector.update(dt);
     }
     stateManager.update(dt);
   }
@@ -283,6 +286,7 @@
 
     if (stateManager.currentState === GAME_STATES.PLAYING) {
       playerControls.render(ctx);
+      cropSelector.render(ctx, GAME_WIDTH, GAME_HEIGHT, registerButton);
       renderPlayingHud();
     } else {
       renderStateOverlay();
@@ -307,6 +311,10 @@
       ) {
         mainMenu.reset();
       }
+      return;
+    }
+
+    if (state === GAME_STATES.PLAYING && cropSelector.selectByHotkey(key)) {
       return;
     }
 
@@ -395,7 +403,8 @@
       stateManager,
       environment,
       mainMenu,
-      playerControls
+      playerControls,
+      cropSelector
     };
 
     requestAnimationFrame(gameLoop);
