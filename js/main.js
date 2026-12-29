@@ -26,6 +26,11 @@
   const irrigationSystem = new window.IrrigationSystem(environment, waterManager);
   const growthSystem = new window.CropGrowthSystem(environment);
   const harvestSystem = new window.HarvestSystem(stateManager);
+  const gameRules = new window.GameRules({
+    stateManager,
+    waterManager,
+    harvestSystem
+  });
   const plantingSystem = new window.PlantingSystem(
     environment,
     cropSelector,
@@ -35,7 +40,13 @@
   );
 
   playerControls.onPlotSelect = (plot) => {
-    plantingSystem.plantOnPlot(plot);
+    const didAct = plantingSystem.plantOnPlot(plot);
+    if (!didAct && plantingSystem.feedbacks.length > 0) {
+      const latest = plantingSystem.feedbacks[plantingSystem.feedbacks.length - 1];
+      gameRules.notify(latest.text, "error");
+    } else if (didAct) {
+      gameRules.checkLevelCompletion();
+    }
   };
 
   stateManager.onChange((nextState, prevState) => {
@@ -304,6 +315,7 @@
       growthSystem.update(dt);
       harvestSystem.update(dt);
       plantingSystem.update(dt);
+      gameRules.update(dt);
     }
     stateManager.update(dt);
   }
@@ -323,6 +335,7 @@
       cropSelector.render(ctx, GAME_WIDTH, GAME_HEIGHT, registerButton);
       waterManager.renderHud(ctx, cropSelector.getSelectedCrop());
       harvestSystem.renderHud(ctx);
+      gameRules.renderHud(ctx, GAME_WIDTH);
       renderPlayingHud();
     } else {
       renderStateOverlay();
@@ -351,7 +364,12 @@
     }
 
     if (state === GAME_STATES.PLAYING && key === "h" && playerControls.selectedPlot) {
-      harvestSystem.harvestPlot(playerControls.selectedPlot, plantingSystem);
+      const res = harvestSystem.harvestPlot(playerControls.selectedPlot, plantingSystem);
+      if (!res.ok) {
+        gameRules.notify(res.reason, "error");
+      } else {
+        gameRules.checkLevelCompletion();
+      }
       return;
     }
 
@@ -413,14 +431,17 @@
       const pondDx = (x - 835) / 88;
       const pondDy = (y - 345) / 76;
       if (pondDx * pondDx + pondDy * pondDy <= 1) {
-        const added = waterManager.refillFromPond(3);
+        const refillCheck = gameRules.validateWaterRefill();
         const pondAnchor = { x: 795, y: 290, width: 80, height: 20 };
+        if (!refillCheck.ok) {
+          plantingSystem.addFeedback(pondAnchor, refillCheck.reason, "#ff7b7b");
+          gameRules.notify(refillCheck.reason, "error");
+          return;
+        }
+        const added = waterManager.refillFromPond(3);
         if (added > 0) {
           plantingSystem.addFeedback(pondAnchor, `+${added} Water!`, "#7fd4ff");
-        } else if (waterManager.pondReserve <= 0) {
-          plantingSystem.addFeedback(pondAnchor, "Pond is empty!", "#ff7b7b");
-        } else {
-          plantingSystem.addFeedback(pondAnchor, "Water tank full!", "#dce7d4");
+          gameRules.notify(`Refilled +${added} water from pond.`, "info");
         }
         return;
       }
@@ -466,6 +487,7 @@
       irrigationSystem,
       growthSystem,
       harvestSystem,
+      gameRules,
       plantingSystem
     };
 
