@@ -13,11 +13,18 @@
   const GAME_HEIGHT = 540;
   const MAX_DELTA_SECONDS = 0.1;
 
+  const GAME_STATES = window.GAME_STATES;
   const environment = new window.FarmEnvironment(GAME_WIDTH, GAME_HEIGHT);
+  const stateManager = new window.GameStateManager({
+    maxLevels: 3,
+    levelDuration: 90
+  });
 
-  const state = {
+  const uiState = {
     lastTimestamp: 0,
-    fps: 0
+    fps: 0,
+    hoveredButtonId: null,
+    buttons: []
   };
 
   /**
@@ -32,45 +39,291 @@
   }
 
   /**
-   * Update game state for the current frame.
-   * @param {number} dt - Delta time in seconds.
+   * Convert pointer client coordinates to logical canvas coordinates.
    */
-  function update(dt) {
-    if (dt > 0) {
-      state.fps = Math.round(1 / dt);
-    }
-    environment.update(dt);
+  function getCanvasCoords(event) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((event.clientX - rect.left) / rect.width) * GAME_WIDTH,
+      y: ((event.clientY - rect.top) / rect.height) * GAME_HEIGHT
+    };
   }
 
-  /**
-   * Render the active game screen and HUD.
-   */
-  function render() {
-    environment.render(ctx);
+  function registerButton(id, x, y, width, height, label, onClick, variant = "primary") {
+    uiState.buttons.push({ id, x, y, width, height, label, onClick, variant });
+  }
 
-    // Compact HUD banner
-    ctx.fillStyle = "rgba(22, 32, 19, 0.74)";
+  function drawButtons() {
+    for (const btn of uiState.buttons) {
+      const isHovered = uiState.hoveredButtonId === btn.id;
+      const fill =
+        btn.variant === "secondary"
+          ? isHovered
+            ? "#55634d"
+            : "#3f4b39"
+          : isHovered
+            ? "#6eb849"
+            : "#579e37";
+
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.roundRect(btn.x, btn.y, btn.width, btn.height, 8);
+      ctx.fill();
+
+      ctx.strokeStyle = isHovered ? "#f4f7ee" : "rgba(255, 255, 255, 0.28)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(btn.x, btn.y, btn.width, btn.height, 8);
+      ctx.stroke();
+
+      ctx.fillStyle = "#f9fbf5";
+      ctx.font = "bold 15px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(btn.label, btn.x + btn.width / 2, btn.y + btn.height / 2 + 1);
+    }
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+  }
+
+  function drawOverlayCard(title, subtitle, detailsLines = []) {
+    // Dim backdrop
+    ctx.fillStyle = "rgba(15, 22, 13, 0.56)";
+    ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+    const cardW = 440;
+    const cardH = 260;
+    const cardX = (GAME_WIDTH - cardW) / 2;
+    const cardY = (GAME_HEIGHT - cardH) / 2;
+
+    ctx.fillStyle = "rgba(26, 37, 22, 0.94)";
     ctx.beginPath();
-    ctx.roundRect(18, 14, 345, 56, 8);
+    ctx.roundRect(cardX, cardY, cardW, cardH, 14);
+    ctx.fill();
+
+    ctx.strokeStyle = "#76a85c";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(cardX, cardY, cardW, cardH, 14);
+    ctx.stroke();
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#f4f7ee";
+    ctx.font = "bold 28px system-ui, sans-serif";
+    ctx.fillText(title, GAME_WIDTH / 2, cardY + 52);
+
+    ctx.fillStyle = "#b8d8a3";
+    ctx.font = "15px system-ui, sans-serif";
+    ctx.fillText(subtitle, GAME_WIDTH / 2, cardY + 84);
+
+    ctx.fillStyle = "#dce7d4";
+    ctx.font = "14px system-ui, sans-serif";
+    detailsLines.forEach((line, idx) => {
+      ctx.fillText(line, GAME_WIDTH / 2, cardY + 120 + idx * 24);
+    });
+
+    ctx.textAlign = "left";
+    return { cardX, cardY, cardW, cardH };
+  }
+
+  function renderPlayingHud() {
+    ctx.fillStyle = "rgba(22, 32, 19, 0.78)";
+    ctx.beginPath();
+    ctx.roundRect(16, 12, 430, 52, 8);
     ctx.fill();
 
     ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
     ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.roundRect(18, 14, 345, 56, 8);
+    ctx.roundRect(16, 12, 430, 52, 8);
     ctx.stroke();
 
     ctx.fillStyle = "#f4f7ee";
-    ctx.font = "bold 18px system-ui, sans-serif";
-    ctx.fillText("FARMER GAME", 32, 38);
+    ctx.font = "bold 16px system-ui, sans-serif";
+    ctx.fillText(
+      `LEVEL ${stateManager.currentLevel}/${stateManager.maxLevels}   |   SCORE: ${stateManager.score}`,
+      30,
+      34
+    );
 
     ctx.fillStyle = "#b8d8a3";
     ctx.font = "13px system-ui, sans-serif";
-    ctx.fillText(
-      `Phase 02: Farm Environment  |  Plots: ${environment.plots.length}  |  ${state.fps} FPS`,
-      32,
-      58
+    const timeLeft = Math.ceil(stateManager.levelTimeRemaining);
+    ctx.fillText(`Time: ${timeLeft}s   |   ${uiState.fps} FPS   |   P / Esc: Pause`, 30, 54);
+
+    registerButton("pause", GAME_WIDTH - 116, 16, 96, 36, "Pause", () => {
+      stateManager.pauseGame();
+    }, "secondary");
+  }
+
+  function renderStateOverlay() {
+    const state = stateManager.currentState;
+    const centerX = GAME_WIDTH / 2;
+
+    if (state === GAME_STATES.TITLE) {
+      const { cardY } = drawOverlayCard(
+        "HARVEST VALLEY",
+        "Phase 03: Game State Management",
+        [
+          "Tend your plots, manage water, and complete all 3 seasons.",
+          "Press Enter or click below to begin."
+        ]
+      );
+      registerButton("start", centerX - 100, cardY + 184, 200, 44, "Start Game", () => {
+        stateManager.startNewCampaign();
+      });
+    } else if (state === GAME_STATES.PAUSED) {
+      const { cardY } = drawOverlayCard(
+        "GAME PAUSED",
+        `Level ${stateManager.currentLevel} of ${stateManager.maxLevels}`,
+        [`Current Score: ${stateManager.score}`, "Take a breather or return to the main menu."]
+      );
+      registerButton("resume", centerX - 170, cardY + 184, 155, 42, "Resume", () => {
+        stateManager.resumeGame();
+      });
+      registerButton(
+        "title",
+        centerX + 15,
+        cardY + 184,
+        155,
+        42,
+        "Main Menu",
+        () => {
+          stateManager.returnToTitle();
+        },
+        "secondary"
+      );
+    } else if (state === GAME_STATES.LEVEL_COMPLETE) {
+      const { cardY } = drawOverlayCard(
+        "LEVEL COMPLETE!",
+        `Season ${stateManager.currentLevel} Cleared`,
+        [`Total Score: ${stateManager.score}`, "Ready to advance to the next season?"]
+      );
+      registerButton("next", centerX - 105, cardY + 184, 210, 44, "Next Level", () => {
+        stateManager.nextLevel();
+      });
+    } else if (state === GAME_STATES.GAME_OVER) {
+      const { cardY } = drawOverlayCard(
+        "GAME OVER",
+        `Season ${stateManager.currentLevel} Ended`,
+        [`Final Score: ${stateManager.score}`, "Try the level again or return to the title screen."]
+      );
+      registerButton("retry", centerX - 170, cardY + 184, 155, 42, "Retry Level", () => {
+        stateManager.retryLevel();
+      });
+      registerButton(
+        "title",
+        centerX + 15,
+        cardY + 184,
+        155,
+        42,
+        "Main Menu",
+        () => {
+          stateManager.returnToTitle();
+        },
+        "secondary"
+      );
+    } else if (state === GAME_STATES.CAMPAIGN_COMPLETE) {
+      const { cardY } = drawOverlayCard(
+        "CAMPAIGN COMPLETE!",
+        "All Seasons Harvested",
+        [`Final Score: ${stateManager.score}`, "Congratulations, Master Farmer!"]
+      );
+      registerButton("replay", centerX - 170, cardY + 184, 155, 42, "Play Again", () => {
+        stateManager.startNewCampaign();
+      });
+      registerButton(
+        "title",
+        centerX + 15,
+        cardY + 184,
+        155,
+        42,
+        "Main Menu",
+        () => {
+          stateManager.returnToTitle();
+        },
+        "secondary"
+      );
+    }
+  }
+
+  /**
+   * Update game state for the current frame.
+   * @param {number} dt - Delta time in seconds.
+   */
+  function update(dt) {
+    if (dt > 0) {
+      uiState.fps = Math.round(1 / dt);
+    }
+
+    if (stateManager.currentState !== GAME_STATES.PAUSED) {
+      environment.update(dt);
+    }
+    stateManager.update(dt);
+  }
+
+  /**
+   * Render the active game screen, HUD, and state overlays.
+   */
+  function render() {
+    uiState.buttons = [];
+    environment.render(ctx);
+
+    if (stateManager.currentState === GAME_STATES.PLAYING) {
+      renderPlayingHud();
+    } else {
+      renderStateOverlay();
+    }
+
+    drawButtons();
+  }
+
+  function handleKeyDown(event) {
+    const state = stateManager.currentState;
+    const key = event.key.toLowerCase();
+
+    if (key === "p" || key === "escape") {
+      if (state === GAME_STATES.PLAYING) {
+        stateManager.pauseGame();
+      } else if (state === GAME_STATES.PAUSED) {
+        stateManager.resumeGame();
+      }
+      return;
+    }
+
+    if (key === "enter" || key === " ") {
+      event.preventDefault();
+      if (state === GAME_STATES.TITLE) {
+        stateManager.startNewCampaign();
+      } else if (state === GAME_STATES.PAUSED) {
+        stateManager.resumeGame();
+      } else if (state === GAME_STATES.LEVEL_COMPLETE) {
+        stateManager.nextLevel();
+      } else if (state === GAME_STATES.GAME_OVER) {
+        stateManager.retryLevel();
+      } else if (state === GAME_STATES.CAMPAIGN_COMPLETE) {
+        stateManager.startNewCampaign();
+      }
+    }
+  }
+
+  function handleMouseMove(event) {
+    const { x, y } = getCanvasCoords(event);
+    const hit = uiState.buttons.find(
+      (b) => x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + b.height
     );
+    uiState.hoveredButtonId = hit ? hit.id : null;
+    canvas.style.cursor = hit ? "pointer" : "default";
+  }
+
+  function handleClick(event) {
+    const { x, y } = getCanvasCoords(event);
+    const hit = uiState.buttons.find(
+      (b) => x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + b.height
+    );
+    if (hit) {
+      hit.onClick();
+    }
   }
 
   /**
@@ -78,13 +331,13 @@
    * @param {number} timestamp
    */
   function gameLoop(timestamp) {
-    if (!state.lastTimestamp) {
-      state.lastTimestamp = timestamp;
+    if (!uiState.lastTimestamp) {
+      uiState.lastTimestamp = timestamp;
     }
 
-    const rawDelta = (timestamp - state.lastTimestamp) / 1000;
+    const rawDelta = (timestamp - uiState.lastTimestamp) / 1000;
     const dt = Math.min(rawDelta, MAX_DELTA_SECONDS);
-    state.lastTimestamp = timestamp;
+    uiState.lastTimestamp = timestamp;
 
     update(dt);
     render();
@@ -95,6 +348,15 @@
   function init() {
     configureCanvas();
     window.addEventListener("resize", configureCanvas);
+    window.addEventListener("keydown", handleKeyDown);
+    canvas.addEventListener("mousemove", handleMouseMove);
+    canvas.addEventListener("click", handleClick);
+
+    window.game = {
+      stateManager,
+      environment
+    };
+
     requestAnimationFrame(gameLoop);
   }
 
