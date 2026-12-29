@@ -8,6 +8,11 @@
       targetCrops: 5,
       requiredByCrop: { wheat: 2, corn: 1, carrots: 1, rice: 1 },
       label: "Water Crisis: 2 Wheat, 1 Corn, 1 Carrots, 1 Rice"
+    },
+    4: {
+      targetCrops: 6,
+      requiredByCrop: { wheat: 2, corn: 2, carrots: 1, rice: 1 },
+      label: "Master Farmer: 2 Wheat, 2 Corn, 1 Carrots, 1 Rice"
     }
   });
 

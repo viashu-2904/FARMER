@@ -23,13 +23,17 @@
     isActive() {
       return (
         this.stateManager.currentState === window.GAME_STATES.PLAYING &&
-        this.stateManager.currentLevel === 2
+        (this.stateManager.currentLevel === 2 || this.stateManager.currentLevel === 4)
       );
+    }
+
+    getShiftInterval() {
+      return this.stateManager.currentLevel === 4 ? 12 : SHIFT_INTERVAL;
     }
 
     reset() {
       this.patternIndex = 0;
-      this.shiftTimer = SHIFT_INTERVAL;
+      this.shiftTimer = this.getShiftInterval();
       this.transitionProgress = 1;
       this.targetOffsets = [0, 0, 0];
       this.startOffsets = [0, 0, 0];
@@ -43,7 +47,7 @@
       this.startOffsets = this.targetOffsets.slice();
       this.targetOffsets = pattern.rowOffsets.slice();
       this.transitionProgress = 0;
-      this.shiftTimer = SHIFT_INTERVAL;
+      this.shiftTimer = this.getShiftInterval();
 
       // Update plot availability on empty plots only (never destroy planted crops)
       const emptyPlots = this.environment.plots.filter((p) => !p.crop);
@@ -52,7 +56,8 @@
       }
 
       // Guarantee enough usable plots remain to complete the level objective
-      const goalTarget = this.gameRules ? this.gameRules.getLevelGoal(2).targetCrops : 5;
+      const level = this.stateManager.currentLevel;
+      const goalTarget = this.gameRules ? this.gameRules.getLevelGoal(level).targetCrops : 5;
       const plantedCount = this.environment.plots.length - emptyPlots.length;
       const maxBlockable = Math.max(
         0,

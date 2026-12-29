@@ -4,13 +4,15 @@
   const BLOCKED_PLOTS_BY_LEVEL = Object.freeze({
     1: [],              // Simple open field for Level 1: Beginner's Farm
     2: [4, 13],         // 2 blocked plots in Level 2
-    3: [2, 7, 11, 15]   // 4 blocked plots in Level 3: Water Crisis
+    3: [2, 7, 11, 15],  // 4 blocked plots in Level 3: Water Crisis
+    4: [1, 8, 10, 16]   // 4 blocked plots in Level 4: Master Farmer
   });
 
   const CLOGGED_PLOTS_BY_LEVEL = Object.freeze({
     1: [],
     2: [],
-    3: [4, 13]          // Irrigation obstacle plots (+1 extra water cost)
+    3: [4, 13],         // Irrigation obstacle plots (+1 extra water cost)
+    4: [3, 14]
   });
 
   class PlantingSystem {

@@ -130,8 +130,8 @@
       const rowY = plot.y + plot.height / 2;
       const plotCenter = { x: plot.x + plot.width / 2, y: rowY };
 
-      // Level 3 has a trench rock obstacle on Row 2 forcing a detour
-      if (this.level === 3 && plot.row === 1) {
+      // Level 3+ has a trench rock obstacle on Row 2 forcing a detour
+      if (this.level >= 3 && plot.row === 1) {
         return [
           pondSource,
           { x: 728, y: 318 },
@@ -256,8 +256,8 @@
         false
       );
 
-      // Level 3 trench obstacle marker
-      if (this.level === 3) {
+      // Level 3+ trench obstacle marker
+      if (this.level >= 3) {
         ctx.fillStyle = "#6c6f73";
         ctx.beginPath();
         ctx.ellipse(728, 326, 9, 7, 0.2, 0, Math.PI * 2);

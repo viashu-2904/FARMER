@@ -32,7 +32,7 @@
     constructor(options = {}) {
       this.currentState = GAME_STATES.TITLE;
       this.previousState = null;
-      this.maxLevels = options.maxLevels || 3;
+      this.maxLevels = options.maxLevels || 4;
       this.currentLevel = 1;
       this.score = 0;
       this.levelStartScore = 0;
@@ -90,7 +90,7 @@
     }
 
     getDurationForLevel(level) {
-      return Math.max(45, this.levelDuration - (level - 1) * 10);
+      return Math.max(55, this.levelDuration - (level - 1) * 10);
     }
 
     startAtLevel(level) {

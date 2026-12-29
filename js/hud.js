@@ -134,7 +134,8 @@
         );
         progressRatio = totalNeeded > 0 ? totalDone / totalNeeded : 0;
         headerText = `OBJECTIVE: ${totalDone}/${totalNeeded} REQUIRED`;
-        detailText = `W:${c.wheat}/2  C:${c.corn}/1  Ca:${c.carrots}/1  R:${c.rice}/1`;
+        const req = goal.requiredByCrop;
+        detailText = `W:${c.wheat}/${req.wheat || 0}  C:${c.corn}/${req.corn || 0}  Ca:${c.carrots}/${req.carrots || 0}  R:${c.rice}/${req.rice || 0}`;
       } else {
         const harvested = this.harvestSystem.totalHarvested;
         progressRatio = Math.min(1, harvested / goal.targetCrops);

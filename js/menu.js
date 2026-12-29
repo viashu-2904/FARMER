@@ -29,6 +29,11 @@
       level: 3,
       name: "Level 3: Water Crisis",
       description: "Strict water limits, irrigation obstacles, and multi-crop goals."
+    },
+    {
+      level: 4,
+      name: "Level 4: Master Farmer",
+      description: "Changing layouts, scarce water, obstacles, and 6-crop mastery."
     }
   ]);
 
@@ -159,8 +164,8 @@
     }
 
     #renderLevelSelect(ctx, width, height, registerButton) {
-      const panelW = 540;
-      const panelH = 380;
+      const panelW = 560;
+      const panelH = 442;
       const panelX = (width - panelW) / 2;
       const panelY = (height - panelH) / 2;
 
@@ -174,10 +179,10 @@
         "Choose a season to start farming"
       );
 
-      const rowX = panelX + 34;
-      const rowW = panelW - 68;
-      const rowH = 62;
-      let rowY = panelY + 102;
+      const rowX = panelX + 30;
+      const rowW = panelW - 60;
+      const rowH = 56;
+      let rowY = panelY + 96;
 
       for (const lvl of LEVELS) {
         ctx.fillStyle = "rgba(44, 62, 38, 0.85)";
@@ -192,34 +197,34 @@
         ctx.stroke();
 
         ctx.fillStyle = "#f4f7ee";
-        ctx.font = "bold 16px system-ui, sans-serif";
-        ctx.fillText(lvl.name, rowX + 16, rowY + 25);
+        ctx.font = "bold 15px system-ui, sans-serif";
+        ctx.fillText(lvl.name, rowX + 14, rowY + 23);
 
         ctx.fillStyle = "#c8dec0";
-        ctx.font = "13px system-ui, sans-serif";
-        ctx.fillText(lvl.description, rowX + 16, rowY + 46);
+        ctx.font = "12px system-ui, sans-serif";
+        ctx.fillText(lvl.description, rowX + 14, rowY + 42);
 
         registerButton(
           `level-${lvl.level}`,
-          rowX + rowW - 104,
-          rowY + 13,
-          88,
-          36,
+          rowX + rowW - 96,
+          rowY + 11,
+          82,
+          34,
           "Start",
           () => {
             this.stateManager.startAtLevel(lvl.level);
           }
         );
 
-        rowY += rowH + 12;
+        rowY += rowH + 10;
       }
 
       registerButton(
         "levels-back",
         (width - 140) / 2,
-        panelY + panelH - 54,
+        panelY + panelH - 50,
         140,
-        38,
+        36,
         "Back",
         () => {
           this.activeScreen = MENU_SCREENS.MAIN;

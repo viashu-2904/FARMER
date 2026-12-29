@@ -4,7 +4,8 @@
   const WATER_BY_LEVEL = Object.freeze({
     1: { tank: 15, pond: 8 },
     2: { tank: 10, pond: 6 },
-    3: { tank: 9, pond: 4 }
+    3: { tank: 9, pond: 4 },
+    4: { tank: 8, pond: 5 }
   });
 
   class WaterManager {

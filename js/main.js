@@ -16,7 +16,7 @@
   const GAME_STATES = window.GAME_STATES;
   const environment = new window.FarmEnvironment(GAME_WIDTH, GAME_HEIGHT);
   const stateManager = new window.GameStateManager({
-    maxLevels: 3,
+    maxLevels: 4,
     levelDuration: 90
   });
   const mainMenu = new window.MainMenu(stateManager);
