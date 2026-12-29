@@ -8,11 +8,18 @@
   });
 
   class PlantingSystem {
-    constructor(environment, cropSelector, waterManager = null, irrigationSystem = null) {
+    constructor(
+      environment,
+      cropSelector,
+      waterManager = null,
+      irrigationSystem = null,
+      harvestSystem = null
+    ) {
       this.environment = environment;
       this.cropSelector = cropSelector;
       this.waterManager = waterManager;
       this.irrigationSystem = irrigationSystem;
+      this.harvestSystem = harvestSystem;
       this.time = 0;
       this.feedbacks = [];
       this.plotFlashes = new Map();
@@ -44,9 +51,13 @@
     }
 
     plantOnPlot(plot) {
-      // If plot already has a crop, check if harvestable or needs water
+      // If plot already has a crop, harvest if mature or irrigate if it still needs water
       if (plot && !plot.blocked && plot.crop) {
-        if (plot.crop.stage === "harvestable") {
+        if (plot.crop.stage === "harvestable" || plot.crop.isMature) {
+          if (this.harvestSystem) {
+            const res = this.harvestSystem.harvestPlot(plot, this);
+            return res.ok;
+          }
           this.addFeedback(plot, "Ready to harvest!", "#ffe875");
           this.plotFlashes.set(plot.id, { color: "#ffe875", age: 0, duration: 0.35 });
           return false;

@@ -25,11 +25,13 @@
   const waterManager = new window.WaterManager();
   const irrigationSystem = new window.IrrigationSystem(environment, waterManager);
   const growthSystem = new window.CropGrowthSystem(environment);
+  const harvestSystem = new window.HarvestSystem(stateManager);
   const plantingSystem = new window.PlantingSystem(
     environment,
     cropSelector,
     waterManager,
-    irrigationSystem
+    irrigationSystem,
+    harvestSystem
   );
 
   playerControls.onPlotSelect = (plot) => {
@@ -42,6 +44,7 @@
       playerControls.reset();
       waterManager.setupLevel(1);
       irrigationSystem.reset();
+      harvestSystem.reset();
       plantingSystem.setupLevel(1);
     } else if (nextState === GAME_STATES.PLAYING) {
       playerControls.clearHover();
@@ -49,6 +52,7 @@
         playerControls.clearSelection();
         waterManager.setupLevel(stateManager.currentLevel);
         irrigationSystem.reset();
+        harvestSystem.reset();
         plantingSystem.setupLevel(stateManager.currentLevel);
       }
     } else {
@@ -298,6 +302,7 @@
       waterManager.update(dt);
       irrigationSystem.update(dt);
       growthSystem.update(dt);
+      harvestSystem.update(dt);
       plantingSystem.update(dt);
     }
     stateManager.update(dt);
@@ -313,9 +318,11 @@
     if (stateManager.currentState === GAME_STATES.PLAYING) {
       irrigationSystem.render(ctx);
       plantingSystem.render(ctx);
+      harvestSystem.render(ctx);
       playerControls.render(ctx);
       cropSelector.render(ctx, GAME_WIDTH, GAME_HEIGHT, registerButton);
       waterManager.renderHud(ctx, cropSelector.getSelectedCrop());
+      harvestSystem.renderHud(ctx);
       renderPlayingHud();
     } else {
       renderStateOverlay();
@@ -340,6 +347,11 @@
       ) {
         mainMenu.reset();
       }
+      return;
+    }
+
+    if (state === GAME_STATES.PLAYING && key === "h" && playerControls.selectedPlot) {
+      harvestSystem.harvestPlot(playerControls.selectedPlot, plantingSystem);
       return;
     }
 
@@ -453,6 +465,7 @@
       waterManager,
       irrigationSystem,
       growthSystem,
+      harvestSystem,
       plantingSystem
     };
 
